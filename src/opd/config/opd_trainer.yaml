@@ -35,8 +35,14 @@ actor_rollout_ref:
   hybrid_engine: true
   nccl_timeout: 600
 
+  # Worker-side mirror of the top-level `opd.freeze_lm_head`. Ray workers only
+  # receive this subtree, so OPDTrainer copies the top-level value here before
+  # init_workers().
+  opd:
+    freeze_lm_head: false
+
   rollout:
-    name: sglang
+    name: vllm
     mode: async
     free_cache_engine: false
     temperature: 1.0
@@ -78,10 +84,15 @@ algorithm:
 
 # ---------- OPD specific ----------
 opd:
-  # Divergence type: "reverse_kl" | "forward_kl" | "jsd"
-  #   reverse_kl: KL(p_student || p_teacher) — mode-seeking, student focuses on teacher peaks
-  #   forward_kl: KL(p_teacher || p_student) — mean-seeking, student covers teacher modes
-  #   jsd: JSD_beta(p_teacher || p_student) — balanced interpolation
+  # Divergence type: "reverse_kl" | "forward_kl" | "jsd" | "sample_reverse_kl"
+  #   reverse_kl: KL(p_student || p_teacher) — full-vocab, mode-seeking
+  #   forward_kl: KL(p_teacher || p_student) — full-vocab, mean-seeking
+  #   jsd: JSD_beta(p_teacher || p_student) — full-vocab, balanced interpolation
+  #   sample_reverse_kl: sampled-token OPD. Only the token the student actually
+  #     rolled out is scored, with a stop-gradient advantage (policy-gradient
+  #     form): L = mean_t sg(log pi_S(y_t) - log pi_T(y_t)) * log pi_S(y_t).
+  #     No (N, V) teacher logits are cached and no full-vocab probability
+  #     tensor is materialized.
   loss_type: reverse_kl
 
   # JSD interpolation parameter (only used when loss_type=jsd)
@@ -95,12 +106,49 @@ opd:
   # Max sequence length for OPD training (prompt + response)
   max_length: 16384
 
+  # Optional symmetric clip on the stop-gradient log-ratio of sampled-token
+  # OPD. null disables clipping.
+  sample_clip: null
+
+  # Freeze the vocabulary-sized output projection (lm_head) of the student.
+  # The head still produces the logits needed by the sampled-token loss, but
+  # its weight receives no gradient and is never updated. The weight-gradient
+  # GEMM is skipped and no optimizer state is allocated for the head (the FSDP
+  # flat-parameter gradient still contains a zero-filled head slice). Requires
+  # actor_rollout_ref.actor.strategy=fsdp; use_orig_params is enabled
+  # automatically. Not supported with LoRA or use_fused_kernels.
+  freeze_lm_head: false
+
+  # Per-phase generation caps (injected as per-request max_tokens by the
+  # MaxTokensAgentLoopManager). null falls back to data.max_response_length,
+  # which is also the width of the rollout response tensors.
+  train_max_response_length: null
+  eval_max_response_length: null
+
   # Reward-weighted distillation: weight each sample's KL loss by softmax(reward / reward_beta).
   # null or 0 = disabled (uniform weighting, standard OPD).
   # Small values (e.g. 0.1) = hard filtering (only correct samples).
   # Large values (e.g. 10.0) = near-uniform (approaches standard OPD).
   # Requires rollout_n > 1 for meaningful differentiation.
   reward_beta: null
+
+  # Plateau-based checkpoint selection: keep only the first `max_saves`
+  # checkpoints whose validation scores form a plateau (max-min of the last
+  # `window` scores <= delta points). Checkpoints are written to a ring buffer
+  # during validation so the earliest weights inside the plateau can be kept.
+  # Requires actor_rollout_ref.actor.checkpoint.save_contents=['hf_model'] to
+  # write directly-loadable HuggingFace weights.
+  plateau:
+    enable: false
+    benchmarks: ["aime24", "aime25"]
+    window: 3
+    delta: 2.0
+    # Do not declare a plateau before this optimizer step (0 = no guard).
+    min_step: 0
+    max_saves: 3
+    stop_after_saves: true
+    dir_name: plateau
+    ring_dir_name: plateau_ring
 
 # ---------- Reward (validation only, no RM) ----------
 reward:

@@ -29,7 +29,7 @@ ppo_mini_batch_size=${PPO_MINI_BATCH_SIZE:-16}
 ppo_micro_batch_size_per_gpu=${PPO_MICRO_BATCH_SIZE_PER_GPU:-2}
 log_prob_micro_batch_size_per_gpu=${LOG_PROB_MICRO_BATCH_SIZE_PER_GPU:-2}
 max_prompt_length=${MAX_PROMPT_LENGTH:-2048}
-max_response_length=${MAX_RESPONSE_LENGTH:-16384}
+max_response_length=${MAX_RESPONSE_LENGTH:-16382}
 rollout_n=${ROLLOUT_N:-8}
 tp_size=${TP_SIZE:-1}
 gpu_memory_util=${GPU_MEMORY_UTIL:-0.7}
@@ -53,30 +53,41 @@ echo "GPUS_PER_NODE: $GPUS_PER_NODE"
 # Prepare data based on instruction variant
 # ============================================================================
 
-DATA_DIR=${DATA_DIR:-"${REPO_ROOT}/data"}
+source "${REPO_ROOT}/scripts/utils/resolve_data_dir.sh"
 OUTPUT_DIR=${DATA_DIR}/eval_processed/${INSTRUCTION_VARIANT}
 mkdir -p "$OUTPUT_DIR"
 
-echo "Preparing eval data with instruction variant: ${INSTRUCTION_VARIANT}..."
+echo "Preparing eval data with instruction variant: ${INSTRUCTION_VARIANT} (DATA_DIR=${DATA_DIR})..."
 python "${SRC_ROOT}/data/process_eval_data.py" \
     --data_dir "$DATA_DIR" \
     --output_dir "$OUTPUT_DIR" \
     --instruction_variant "$INSTRUCTION_VARIANT"
 
-VAL_AIME24=${OUTPUT_DIR}/val_aime24.parquet
-VAL_AIME25=${OUTPUT_DIR}/val_aime25.parquet
-VAL_MATH500=${OUTPUT_DIR}/val_math500.parquet
+# Space-separated benchmark list, e.g. BENCHMARKS="aime24 aime25"
+BENCHMARKS=${BENCHMARKS:-"math500 aime24 aime25 amc23 minerva olympiadbench"}
+VAL_BENCHMARKS=()
+for benchmark in $BENCHMARKS; do
+    VAL_BENCHMARKS+=("${OUTPUT_DIR}/val_${benchmark}.parquet")
+done
 
-# verl requires train_files even for eval-only; reuse val_math500 as dummy
-TRAIN_FILE=${VAL_MATH500}
+# verl requires train_files even for eval-only; reuse the first benchmark as dummy
+TRAIN_FILE=${VAL_BENCHMARKS[0]}
 
 # Verify data files exist
-for f in "$VAL_AIME24" "$VAL_AIME25" "$VAL_MATH500"; do
+for f in "${VAL_BENCHMARKS[@]}"; do
     if [ ! -f "$f" ]; then
         echo "ERROR: Data file not found: $f"
         exit 1
     fi
 done
+
+# Hydra list literal of validation files
+VAL_FILES=""
+for f in "${VAL_BENCHMARKS[@]}"; do
+    VAL_FILES="${VAL_FILES:+$VAL_FILES,}'$f'"
+done
+VAL_FILES="[$VAL_FILES]"
+echo "Validation files: $VAL_FILES"
 
 echo "Data files ready:"
 ls -lh "$OUTPUT_DIR"/*.parquet
@@ -134,7 +145,7 @@ python -m verl.trainer.main_ppo \
     algorithm.adv_estimator=grpo \
     algorithm.use_kl_in_reward=False \
     data.train_files=$TRAIN_FILE \
-    data.val_files="['$VAL_MATH500','$VAL_AIME24','$VAL_AIME25']" \
+    data.val_files="$VAL_FILES" \
     data.return_raw_chat=True \
     +data.apply_chat_template_kwargs.enable_thinking=False \
     data.train_batch_size=$train_batch_size \
@@ -154,7 +165,7 @@ python -m verl.trainer.main_ppo \
     actor_rollout_ref.ref.fsdp_config.param_offload=True \
     actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=$log_prob_micro_batch_size_per_gpu \
     actor_rollout_ref.rollout.tensor_model_parallel_size=$tp_size \
-    actor_rollout_ref.rollout.name=sglang \
+    actor_rollout_ref.rollout.name=${ROLLOUT_NAME:-vllm} \
     actor_rollout_ref.rollout.mode=async \
     actor_rollout_ref.rollout.free_cache_engine=True \
     actor_rollout_ref.rollout.gpu_memory_utilization=$gpu_memory_util \

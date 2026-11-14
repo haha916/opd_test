@@ -36,6 +36,26 @@ gpu_memory_util=${GPU_MEMORY_UTIL:-0.7}
 kl_loss_coef=${KL_LOSS_COEF:-0.0}
 entropy_coeff=${ENTROPY_COEFF:-0}
 
+# Rollout backend. This environment ships vLLM; sglang is not installed.
+rollout_name=${ROLLOUT_NAME:-vllm}
+
+# Validation.
+val_n=${VAL_N:-16}
+val_before_train=${VAL_BEFORE_TRAIN:-True}
+
+# Train file / benchmark selection.
+#   GRPO_TRAIN_FILE defaults to the freshly processed train.parquet. Point it at
+#   e.g. train_rest.parquet to train on the prompts held out from the OPD run.
+GRPO_TRAIN_FILE=${GRPO_TRAIN_FILE:-}
+BENCHMARKS=${BENCHMARKS:-"math500 aime24 aime25 amc23 minerva olympiadbench"}
+
+# Optional: stop after N optimizer steps (default: total_epochs * steps/epoch).
+total_training_steps=${TOTAL_TRAINING_STEPS:-}
+
+# Checkpoint contents / retention, e.g. SAVE_CONTENTS='["hf_model"]'.
+save_contents=${SAVE_CONTENTS:-}
+max_actor_ckpt_to_keep=${MAX_ACTOR_CKPT_TO_KEEP:-}
+
 # DAPO-specific: asymmetric clipping (clip_ratio_low < clip_ratio_high)
 clip_ratio_low=${CLIP_RATIO_LOW:-0.2}
 clip_ratio_high=${CLIP_RATIO_HIGH:-0.28}
@@ -43,8 +63,8 @@ clip_ratio_c=${CLIP_RATIO_C:-10.0}
 
 # DAPO-specific: dynamic batch size (variable-length sequence packing)
 use_dynamic_bsz=${USE_DYNAMIC_BSZ:-True}
-actor_ppo_max_token_len=$(( (max_prompt_length + max_response_length) * 2 ))
-infer_ppo_max_token_len=$(( (max_prompt_length + max_response_length) * 3 ))
+actor_ppo_max_token_len=${ACTOR_PPO_MAX_TOKEN_LEN:-$(( (max_prompt_length + max_response_length) * 2 ))}
+infer_ppo_max_token_len=${INFER_PPO_MAX_TOKEN_LEN:-$(( (max_prompt_length + max_response_length) * 3 ))}
 
 # DAPO-specific: token-level loss aggregation
 loss_agg_mode=${LOSS_AGG_MODE:-token-mean}
@@ -61,38 +81,51 @@ val_temperature=${VAL_TEMPERATURE:-0.7}
 val_top_p=${VAL_TOP_P:-0.8}
 val_top_k=${VAL_TOP_K:-20}
 
-# Data split ratio
-dapo_train_ratio=${DAPO_TRAIN_RATIO:-0.8}
+# Data split ratio (1.0 = train on the full DAPO-Math-17k set)
+dapo_train_ratio=${DAPO_TRAIN_RATIO:-1.0}
 
 GPUS_PER_NODE=$(nvidia-smi --list-gpus | wc -l)
 echo "GPUS_PER_NODE: $GPUS_PER_NODE"
 
 # ============================================================================
-# Prepare data: split DAPO 80/20 and process validation sets
+# Prepare data: process DAPO and all evaluation benchmarks
 # ============================================================================
 
-DATA_DIR=${DATA_DIR:-"${REPO_ROOT}/data"}
+source "${REPO_ROOT}/scripts/utils/resolve_data_dir.sh"
 OUTPUT_DIR=${DATA_DIR}/grpo_processed
 
-echo "Preparing GRPO data (DAPO ${dapo_train_ratio} train split)..."
+echo "Preparing GRPO data (DAPO ${dapo_train_ratio} train split, DATA_DIR=${DATA_DIR})..."
 python "${SRC_ROOT}/data/prepare_grpo_data.py" \
     --data-dir "$DATA_DIR" \
     --output-dir "$OUTPUT_DIR" \
     --train-ratio "$dapo_train_ratio"
 
-TRAIN_FILE=${OUTPUT_DIR}/train.parquet
+TRAIN_FILE=${GRPO_TRAIN_FILE:-${OUTPUT_DIR}/train.parquet}
 VAL_DAPO=${OUTPUT_DIR}/val_dapo.parquet
-VAL_AIME24=${OUTPUT_DIR}/val_aime24.parquet
-VAL_AIME25=${OUTPUT_DIR}/val_aime25.parquet
-VAL_MATH500=${OUTPUT_DIR}/val_math500.parquet
+VAL_BENCHMARKS=()
+for benchmark in $BENCHMARKS; do
+    VAL_BENCHMARKS+=("${OUTPUT_DIR}/val_${benchmark}.parquet")
+done
 
-# Verify data files exist
-for f in "$TRAIN_FILE" "$VAL_DAPO" "$VAL_AIME24" "$VAL_AIME25" "$VAL_MATH500"; do
+# Verify required data files exist
+for f in "$TRAIN_FILE" "${VAL_BENCHMARKS[@]}"; do
     if [ ! -f "$f" ]; then
         echo "ERROR: Data file not found: $f"
         exit 1
     fi
 done
+
+# Hydra list literal of validation files. The DAPO holdout is only present when
+# DAPO_TRAIN_RATIO < 1.
+VAL_FILES=""
+for f in "${VAL_BENCHMARKS[@]}"; do
+    VAL_FILES="${VAL_FILES:+$VAL_FILES,}'$f'"
+done
+VAL_FILES="[$VAL_FILES]"
+if [ -f "$VAL_DAPO" ]; then
+    VAL_FILES="['$VAL_DAPO',${VAL_FILES:1}"
+fi
+echo "Validation files: $VAL_FILES"
 
 echo "Data files ready:"
 ls -lh "$OUTPUT_DIR"/*.parquet
@@ -142,7 +175,7 @@ python -m verl.trainer.main_ppo \
     algorithm.adv_estimator=grpo \
     algorithm.use_kl_in_reward=${use_kl_in_reward} \
     data.train_files=$TRAIN_FILE \
-    data.val_files="['$VAL_DAPO','$VAL_MATH500','$VAL_AIME24','$VAL_AIME25']" \
+    data.val_files="$VAL_FILES" \
     data.return_raw_chat=True \
     +data.apply_chat_template_kwargs.enable_thinking=False \
     data.train_batch_size=$train_batch_size \
@@ -176,7 +209,7 @@ python -m verl.trainer.main_ppo \
     actor_rollout_ref.rollout.log_prob_use_dynamic_bsz=${use_dynamic_bsz} \
     actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=${infer_ppo_max_token_len} \
     actor_rollout_ref.rollout.tensor_model_parallel_size=$tp_size \
-    actor_rollout_ref.rollout.name=sglang \
+    actor_rollout_ref.rollout.name=${rollout_name} \
     actor_rollout_ref.rollout.mode=async \
     actor_rollout_ref.rollout.free_cache_engine=True \
     actor_rollout_ref.rollout.gpu_memory_utilization=$gpu_memory_util \
@@ -188,7 +221,9 @@ python -m verl.trainer.main_ppo \
     actor_rollout_ref.rollout.val_kwargs.top_p=${val_top_p} \
     actor_rollout_ref.rollout.val_kwargs.top_k=${val_top_k} \
     actor_rollout_ref.rollout.val_kwargs.do_sample=True \
-    actor_rollout_ref.rollout.val_kwargs.n=16 \
+    actor_rollout_ref.rollout.val_kwargs.n=${val_n} \
+    reward.custom_reward_function.path="${SRC_ROOT}/rewards/math_reward.py" \
+    reward.custom_reward_function.name=compute_score \
     trainer.critic_warmup=0 \
     trainer.logger='["console"]' \
     trainer.project_name=grpo \
@@ -197,11 +232,14 @@ python -m verl.trainer.main_ppo \
     trainer.nnodes=1 \
     trainer.default_local_dir=$output_dir \
     trainer.validation_data_dir=$output_dir \
-    trainer.val_before_train=True \
+    trainer.val_before_train=${val_before_train} \
     trainer.log_val_generations=10 \
     trainer.save_freq=$save_freq \
     trainer.test_freq=$test_freq \
-    trainer.total_epochs=$total_epochs
+    trainer.total_epochs=$total_epochs \
+    ${total_training_steps:+trainer.total_training_steps=$total_training_steps} \
+    ${save_contents:+"actor_rollout_ref.actor.checkpoint.save_contents=$save_contents"} \
+    ${max_actor_ckpt_to_keep:+trainer.max_actor_ckpt_to_keep=$max_actor_ckpt_to_keep}
 
 echo ""
 echo "=== GRPO training completed ==="

@@ -9,6 +9,8 @@ see the same input sequences (no privileged information).
 """
 
 import logging
+import os
+import shutil
 import time
 import uuid
 from collections import defaultdict
@@ -16,7 +18,7 @@ from typing import Optional
 
 import numpy as np
 import torch
-from omegaconf import OmegaConf
+from omegaconf import OmegaConf, open_dict
 from torch.utils.data import Dataset
 from tqdm import tqdm
 
@@ -29,6 +31,18 @@ from verl.utils.metric import reduce_metrics
 from .batch_builder import build_opd_batch
 
 py_logger = logging.getLogger(__name__)
+
+
+def _mirror_worker_opd_config(config, freeze_lm_head: bool) -> None:
+    """Copy top-level OPD flags into the subtree Ray workers receive.
+
+    ``RayPPOTrainer.init_workers`` passes only ``config.actor_rollout_ref`` to
+    the workers, so worker-only options must live there.
+    """
+    with open_dict(config.actor_rollout_ref):
+        if "opd" not in config.actor_rollout_ref:
+            config.actor_rollout_ref.opd = OmegaConf.create({})
+        config.actor_rollout_ref.opd.freeze_lm_head = bool(freeze_lm_head)
 
 
 class OPDTrainer(RayPPOTrainer):
@@ -71,6 +85,44 @@ class OPDTrainer(RayPPOTrainer):
         self.reward_beta = opd_cfg.get("reward_beta", None)
         if self.reward_beta is not None and self.reward_beta <= 0:
             self.reward_beta = None
+        # Sampled-token OPD options
+        self.sample_clip = opd_cfg.get("sample_clip", None)
+        if self.sample_clip is not None and self.sample_clip <= 0:
+            self.sample_clip = None
+        freeze_lm_head = opd_cfg.get("freeze_lm_head", False)
+        if isinstance(freeze_lm_head, str):
+            freeze_lm_head = freeze_lm_head.strip().lower() in {"true", "1", "yes", "on"}
+        self.freeze_lm_head = bool(freeze_lm_head)
+        # Ray workers receive only `actor_rollout_ref`, so mirror this flag
+        # into that subtree for OPDWorker._build_model_optimizer.
+        _mirror_worker_opd_config(config, self.freeze_lm_head)
+        # Per-phase generation caps. Rollout tensors keep data.max_response_length
+        # width; the agent loop injects these as per-request max_tokens.
+        self.train_max_response_length = opd_cfg.get("train_max_response_length", None)
+        self.eval_max_response_length = opd_cfg.get("eval_max_response_length", None)
+        # Plateau-based checkpoint selection
+        plateau_cfg = opd_cfg.get("plateau", None) or {}
+        self.plateau_enabled = bool(plateau_cfg.get("enable", False))
+        self.plateau_benchmarks = list(plateau_cfg.get("benchmarks", ["aime24", "aime25"]))
+        self.plateau_window = int(plateau_cfg.get("window", 3))
+        self.plateau_delta = float(plateau_cfg.get("delta", 2.0))
+        self.plateau_min_step = int(plateau_cfg.get("min_step", 0))
+        self.plateau_max_saves = int(plateau_cfg.get("max_saves", 3))
+        self.plateau_stop_after_saves = bool(plateau_cfg.get("stop_after_saves", True))
+        self.plateau_dir_name = plateau_cfg.get("dir_name", "plateau")
+        self.plateau_ring_dir_name = plateau_cfg.get("ring_dir_name", "plateau_ring")
+        self._val_scores = []  # list of (global_step, score_percent)
+        self._plateau_active = False
+        self._plateau_ring = []  # list of (global_step, checkpoint_dir)
+        self._plateau_saved_steps = []
+        if self.plateau_enabled:
+            save_contents = self.config.actor_rollout_ref.actor.get("checkpoint", {}).get("save_contents", [])
+            if "hf_model" not in save_contents:
+                py_logger.warning(
+                    "Plateau saving is enabled but actor checkpoint save_contents=%s does not "
+                    "include 'hf_model'; kept checkpoints will not be directly loadable as HF.",
+                    list(save_contents),
+                )
         apply_chat_template_kwargs = config.data.get("apply_chat_template_kwargs", {})
         if OmegaConf.is_config(apply_chat_template_kwargs):
             apply_chat_template_kwargs = OmegaConf.to_container(apply_chat_template_kwargs, resolve=True)
@@ -124,6 +176,142 @@ class OPDTrainer(RayPPOTrainer):
             padded[key] = torch.cat([tensor, padded_rows])
         return DataProto.from_single_dict(padded)
 
+    # ------------------------------------------------------------------
+    # Plateau-based checkpoint selection
+    # ------------------------------------------------------------------
+    def _plateau_score(self, metrics) -> Optional[float]:
+        """Average validation score (in points) over the configured benchmarks."""
+        values = {}
+        for key, value in metrics.items():
+            parts = key.split("/")
+            if len(parts) < 4 or parts[0] != "val-core":
+                continue
+            source, var, metric = parts[1], parts[2], parts[3]
+            if source not in self.plateau_benchmarks:
+                continue
+            if var != "acc" or not metric.startswith("mean@"):
+                continue
+            values[source] = 100.0 * float(value)
+        if len(values) != len(self.plateau_benchmarks):
+            missing = sorted(set(self.plateau_benchmarks) - set(values))
+            py_logger.warning("Plateau: missing validation metrics for %s", missing)
+            return None
+        return sum(values.values()) / len(values)
+
+    def _save_actor_checkpoint(self, root_name: str, step: int) -> str:
+        """Save one actor checkpoint under <default_local_dir>/<root_name>/global_step_<step>.
+
+        ``actor_rollout_ref.actor.checkpoint.save_contents`` controls the format;
+        the plateau runs use ``['hf_model']`` so each checkpoint is directly
+        loadable as a HuggingFace model without a merge step.
+        Returns the ``global_step_<step>`` directory.
+        """
+        step_dir = os.path.join(
+            self.config.trainer.default_local_dir, root_name, f"global_step_{step}"
+        )
+        actor_path = os.path.join(step_dir, "actor")
+        os.makedirs(actor_path, exist_ok=True)
+        self.actor_rollout_wg.save_checkpoint(actor_path, None, step, max_ckpt_to_keep=None)
+        return step_dir
+
+    def _promote_plateau_ring(self) -> None:
+        """Move the earliest plateau checkpoints out of the ring buffer."""
+        promoted = self._plateau_ring[: self.plateau_max_saves]
+        leftover = self._plateau_ring[self.plateau_max_saves:]
+        root = os.path.join(self.config.trainer.default_local_dir, self.plateau_dir_name)
+        os.makedirs(root, exist_ok=True)
+        for step, src in promoted:
+            dst = os.path.join(root, f"global_step_{step}")
+            if os.path.isdir(dst):
+                shutil.rmtree(dst)
+            shutil.move(src, dst)
+            self._plateau_saved_steps.append(step)
+            py_logger.info("Plateau: kept checkpoint at step %d -> %s", step, dst)
+        for _, src in leftover:
+            shutil.rmtree(src, ignore_errors=True)
+        self._plateau_ring = []
+
+    def _plateau_on_validation(self, metrics, did_validate: bool) -> bool:
+        """Update the plateau tracker after a validation pass.
+
+        The validation score is the mean of the configured benchmarks (AIME24 +
+        AIME25 ``acc/mean@n``, in points). A plateau is declared once the last
+        ``window`` validation scores span at most ``delta`` points. Checkpoints
+        are written to a ring buffer while no plateau is active, so that when the
+        plateau is detected the *earliest* weights inside it can be promoted; the
+        first ``max_saves`` are kept.
+
+        Returns True when training should stop (``stop_after_saves`` and enough
+        checkpoints were kept).
+        """
+        if not self.plateau_enabled or not did_validate:
+            return False
+
+        score = self._plateau_score(metrics)
+        if score is None:
+            # Missing metric keys must not silently produce a run with no
+            # weights at all: keep the ring checkpoint and warn loudly.
+            step = self.global_steps
+            step_dir = self._save_actor_checkpoint(self.plateau_ring_dir_name, step)
+            self._plateau_ring.append((step, step_dir))
+            while len(self._plateau_ring) > self.plateau_window:
+                _, old_dir = self._plateau_ring.pop(0)
+                shutil.rmtree(old_dir, ignore_errors=True)
+            py_logger.warning(
+                "Plateau: validation metrics missing at step %d; kept a ring checkpoint "
+                "but skipped plateau detection. Expected keys: val-core/<%s>/acc/mean@N",
+                step, ",".join(self.plateau_benchmarks),
+            )
+            return False
+
+        step = self.global_steps
+        self._val_scores.append((step, score))
+        metrics["plateau/score"] = score
+        py_logger.info("Plateau: score at step %d = %.2f", step, score)
+
+        if not self._plateau_active:
+            step_dir = self._save_actor_checkpoint(self.plateau_ring_dir_name, step)
+            self._plateau_ring.append((step, step_dir))
+            while len(self._plateau_ring) > self.plateau_window:
+                _, old_dir = self._plateau_ring.pop(0)
+                shutil.rmtree(old_dir, ignore_errors=True)
+
+            if step >= self.plateau_min_step and len(self._val_scores) >= self.plateau_window:
+                window_scores = [s for _, s in self._val_scores[-self.plateau_window:]]
+                spread = max(window_scores) - min(window_scores)
+                metrics["plateau/window_spread"] = spread
+                if spread <= self.plateau_delta:
+                    self._plateau_active = True
+                    metrics["plateau/entered"] = 1.0
+                    self._promote_plateau_ring()
+                    py_logger.info(
+                        "Plateau: entered at step %d (spread %.2f <= %.2f), kept %d checkpoints",
+                        step, spread, self.plateau_delta, len(self._plateau_saved_steps),
+                    )
+        elif len(self._plateau_saved_steps) < self.plateau_max_saves:
+            self._save_actor_checkpoint(self.plateau_dir_name, step)
+            self._plateau_saved_steps.append(step)
+            py_logger.info("Plateau: kept checkpoint at step %d", step)
+
+        metrics["plateau/saved"] = float(len(self._plateau_saved_steps))
+        if self.plateau_stop_after_saves and len(self._plateau_saved_steps) >= self.plateau_max_saves:
+            metrics["plateau/stop"] = 1.0
+            return True
+        return False
+
+    def _finalize_plateau(self) -> None:
+        """Clean up the ring buffer and log the kept checkpoints."""
+        for _, src in self._plateau_ring:
+            shutil.rmtree(src, ignore_errors=True)
+        self._plateau_ring = []
+        root = os.path.join(self.config.trainer.default_local_dir, self.plateau_dir_name)
+        if not self._plateau_saved_steps:
+            py_logger.warning("Plateau: no checkpoint kept (plateau never detected)")
+        py_logger.info(
+            "Plateau: kept %d checkpoint(s) at steps %s under %s",
+            len(self._plateau_saved_steps), self._plateau_saved_steps, root,
+        )
+
     def _validate(self, merged: bool = False):
         """OPD validation: generate responses and verify against ground truth.
 
@@ -165,6 +353,8 @@ class OPDTrainer(RayPPOTrainer):
                 "validate": True,
                 "global_steps": self.global_steps,
             }
+            if self.eval_max_response_length is not None:
+                test_gen_batch.meta_info["max_tokens"] = int(self.eval_max_response_length)
 
             size_divisor = self.config.actor_rollout_ref.rollout.agent.num_workers
             test_gen_batch_padded, pad_size = pad_dataproto_to_divisor(test_gen_batch, size_divisor)
@@ -259,6 +449,8 @@ class OPDTrainer(RayPPOTrainer):
             for batch_dict in self.train_dataloader:
                 if self.global_steps >= self.total_training_steps:
                     progress.close()
+                    if self.plateau_enabled:
+                        self._finalize_plateau()
                     py_logger.info("OPD training complete at step %d", self.global_steps)
                     return
 
@@ -282,6 +474,8 @@ class OPDTrainer(RayPPOTrainer):
                     "do_sample": True,
                     "global_steps": self.global_steps,
                 }
+                if self.train_max_response_length is not None:
+                    gen_batch.meta_info["max_tokens"] = int(self.train_max_response_length)
 
                 gen_t0 = time.time()
                 gen_output = self.async_rollout_manager.generate_sequences(gen_batch)
@@ -360,6 +554,8 @@ class OPDTrainer(RayPPOTrainer):
                     opd_batch.meta_info["opd_loss_type"] = self.loss_type
                     opd_batch.meta_info["opd_beta"] = self.beta
                     opd_batch.meta_info["opd_chunk_size"] = self.chunk_size
+                    if self.sample_clip is not None:
+                        opd_batch.meta_info["opd_sample_clip"] = self.sample_clip
                     if self.reward_beta is not None:
                         opd_batch.meta_info["opd_reward_beta"] = self.reward_beta
 
@@ -374,13 +570,21 @@ class OPDTrainer(RayPPOTrainer):
                 metrics["timing/train_s"] = time.time() - train_t0
 
                 is_last = self.global_steps >= self.total_training_steps
-                is_val = self.test_freq > 0 and self.global_steps % self.test_freq == 0
-                if is_val or is_last:
+                # A non-positive test_freq disables validation entirely (matching
+                # verl's PPO loop, which also gates the last-step validation).
+                val_enabled = self.test_freq > 0
+                is_val = val_enabled and self.global_steps % self.test_freq == 0
+                did_validate = is_val or (is_last and val_enabled)
+                if did_validate:
                     metrics.update(self._validate())
 
-                save_freq = self.config.trainer.save_freq
-                if save_freq > 0 and (is_last or self.global_steps % save_freq == 0):
-                    self._save_checkpoint()
+                if self.plateau_enabled:
+                    plateau_stop = self._plateau_on_validation(metrics, did_validate)
+                else:
+                    plateau_stop = False
+                    save_freq = self.config.trainer.save_freq
+                    if save_freq > 0 and (is_last or self.global_steps % save_freq == 0):
+                        self._save_checkpoint()
 
                 metrics["training/global_step"] = self.global_steps
                 metrics["training/epoch"] = epoch
@@ -389,10 +593,20 @@ class OPDTrainer(RayPPOTrainer):
                 logger.log(data=metrics, step=self.global_steps)
                 progress.update(1)
 
+                if plateau_stop:
+                    progress.close()
+                    self._finalize_plateau()
+                    py_logger.info("Plateau reached, stopping training at step %d", self.global_steps)
+                    return
+
                 if is_last:
                     progress.close()
+                    if self.plateau_enabled:
+                        self._finalize_plateau()
                     py_logger.info("OPD training complete at step %d", self.global_steps)
                     return
 
         progress.close()
+        if self.plateau_enabled:
+            self._finalize_plateau()
         py_logger.info("OPD training complete!")

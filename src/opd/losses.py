@@ -5,10 +5,14 @@ All loss functions process tokens in chunks to avoid OOM from materializing
 full (N, V) float32 probability tensors. With V=152K (Qwen3), a single
 (N, V) float32 tensor at N=4096 would be ~2.3 GB.
 
-Supports three divergence types:
+Supports three full-vocab divergence types:
   - reverse_kl: KL(p_student || p_teacher) — mode-seeking
   - forward_kl: KL(p_teacher || p_student) — mean-seeking
   - jsd: JSD_beta(p_teacher || p_student) — interpolation of both
+
+and a sampled-token reverse KL (sample_reverse_kl) that scores only the
+student's own rollout token with a stop-gradient advantage:
+  d_t = log pi_S(y_t) - log pi_T(y_t),  L = mean_t sg(d_t) * log pi_S(y_t)
 """
 
 import math
@@ -358,8 +362,63 @@ def compute_teacher_token_stats(
     return torch.cat(entropy_parts), torch.cat(prob_parts)
 
 
+def compute_sample_reverse_kl_loss(
+    teacher_token_logprobs: torch.Tensor,
+    student_token_logprobs: torch.Tensor,
+    clip: float | None = None,
+) -> tuple[torch.Tensor, int, torch.Tensor]:
+    """Sampled-token reverse KL for on-policy distillation.
+
+    Only the token the student actually sampled during rollout is scored.
+    For each response position t with y_t ~ pi_S(. | x_<t):
+
+        d_t = log pi_S(y_t) - log pi_T(y_t)        (stop-gradient advantage)
+        L   = mean_t  sg(d_t) * log pi_S(y_t)
+
+    This is the policy-gradient (single-sample) form of
+    KL(pi_S || pi_T): its gradient is
+    ``E[sg(d_t) * grad log pi_S(y_t)]``, which is the unbiased gradient of the
+    reverse KL. ``log pi_T(y_t)`` is a constant so no teacher gradients flow.
+
+    Because only one log-probability per position is needed, the caller never
+    has to materialize (N, V) student/teacher logit matrices: a chunked
+    log_softmax -> gather is enough.
+
+    Args:
+        teacher_token_logprobs: (N,) log pi_T(y_t), detached/requires_grad=False.
+        student_token_logprobs: (N,) log pi_S(y_t), with grad.
+        clip: Optional symmetric clip on the stop-gradient advantage d_t.
+            Guards against rare tokens where the student/teacher log-ratio is
+            extreme. ``None`` or <= 0 disables clipping.
+
+    Returns:
+        (loss, n_tokens, kl_estimate) — scalar PG loss, token count, and the
+        mean sampled log-ratio (an unbiased scalar estimate of reverse KL).
+    """
+    n_tokens = student_token_logprobs.shape[0]
+    if n_tokens == 0:
+        zero = student_token_logprobs.sum() * 0.0
+        return zero, 0, zero.detach()
+
+    with torch.no_grad():
+        advantage = student_token_logprobs.detach() - teacher_token_logprobs.detach()
+        if clip is not None and clip > 0:
+            advantage = advantage.clamp(-clip, clip)
+        kl_estimate = advantage.mean()
+
+    loss = (advantage * student_token_logprobs).sum() / n_tokens
+    return loss, n_tokens, kl_estimate
+
+
 LOSS_FN_MAP = {
     "reverse_kl": compute_reverse_kl_loss,
     "forward_kl": compute_forward_kl_loss,
     "jsd": compute_jsd_loss,
 }
+
+# Loss types that only score the student's sampled rollout token. The worker
+# takes a cheaper path for these: it caches per-token teacher log-probabilities
+# instead of full (N, V) teacher logits.
+SAMPLE_LOSS_TYPES = frozenset({
+    "sample_reverse_kl", "sampled_reverse_kl", "sample_kl", "sample_opd",
+})

@@ -164,6 +164,75 @@ A separate (typically bigger) teacher model and a trainable student model see th
 - `build_opd_batch_multiturn` / `build_opd_batch_from_verl_batch` remain as thin aliases for the prompts-only and raw-prompt-only paths
 - Supports reward-weighted distillation via `opd.reward_beta` config
 
+### Sampled-token OPD (`sample_reverse_kl`)
+
+`opd.loss_type=sample_reverse_kl` scores **only the token the student actually
+sampled during rollout**, using the single-sample policy-gradient form of the
+reverse KL:
+
+```text
+d_t = log pi_S(y_t) - log pi_T(y_t)          (stop-gradient advantage)
+L   = mean_t sg(d_t) * log pi_S(y_t)
+```
+
+Its gradient is `E[sg(d_t) * grad log pi_S(y_t)]`, the unbiased gradient of
+`KL(pi_S || pi_T)`. Compared with the full-vocab losses this
+
+- caches only per-token teacher log-probabilities (`(N,)`) instead of full
+  `(N, V)` teacher logits on CPU, and
+- never materializes the `(N_response, V)` response-token logit matrix: the
+  worker streams the LM-head logits in chunks and gathers the sampled token.
+
+Optional `opd.sample_clip` bounds the stop-gradient log-ratio. The scalar
+estimate `mean_t d_t` is logged as `opd/sample_kl`.
+
+#### Freezing the output projection
+
+`opd.freeze_lm_head=true` (launcher: `FREEZE_LM_HEAD=True`) keeps the
+student's vocabulary-sized output projection (`lm_head`) fixed during
+sampled-token OPD. The head still produces the logits the loss needs, but its
+weight receives no gradient and is never updated; the forward detaches the
+weight so the `(vocab × hidden)` weight-gradient GEMM is skipped and no
+optimizer state is allocated for the head (FSDP still reduces the root flat
+parameter, whose head slice stays zero). The teacher is not affected.
+
+The launcher appends `-freeze-head` to the experiment name, so frozen-head and
+normal runs do not share an output directory. Implementation notes:
+
+- Freezing happens before FSDP flattens the root module and before
+  `build_optimizer` runs (`src/opd/freeze.py`, hooked through
+  `OPDWorker._build_model_optimizer`). FSDP1's `use_orig_params` is enabled
+  automatically because the flat parameter mixes trainable and frozen params.
+- Not supported with LoRA, `actor_rollout_ref.actor.strategy=fsdp2`, or
+  `use_fused_kernels`; the run fails fast instead of silently training the head.
+- If the model ties the output projection to the input embedding
+  (`tie_word_embeddings=true`, not the case for the Qwen2 student here), the
+  input embedding is frozen as well and a warning is logged.
+- Checkpoint format is unchanged: the saved `lm_head.weight` is simply the
+  original, untrained projection.
+
+### Asymmetric train/eval generation lengths
+
+`opd.train_max_response_length` and `opd.eval_max_response_length` are injected
+per request through `DataProto.meta_info["max_tokens"]` by
+`opd.agent_loop_ext.MaxTokensAgentLoopManager` (enabled with
+`+actor_rollout_ref.rollout.agent.agent_loop_manager_class=...`). This allows a
+short rollout for training and a long one for evaluation while
+`data.max_response_length` stays at the tensor width.
+
+### Plateau checkpoint selection
+
+`opd.plateau.enable=true` evaluates every `trainer.test_freq` steps and tracks
+the mean `acc/mean@n` of the configured benchmarks (AIME24 + AIME25 by
+default). While no plateau is active, each validation checkpoint is written to
+a ring buffer of size `window`; when the last `window` scores span at most
+`delta` points (default 2.0), the earliest `max_saves` checkpoints inside the
+plateau are promoted to `<output>/plateau/` and the rest of the ring is
+deleted. With `stop_after_saves=true` training stops once enough checkpoints
+are kept. Setting `actor_rollout_ref.actor.checkpoint.save_contents=['hf_model']`
+makes each kept checkpoint directly loadable as a HuggingFace model (no merge
+step).
+
 ## Multi-turn Agent-loop Support
 
 OPD supports multi-turn agent-loop rollouts where the response contains interleaved LLM-generated tokens and tool/environment tokens:
@@ -204,41 +273,107 @@ The scripts assume a GPU machine with:
 
 The setup scripts under `scripts/*/setup_*.sh` only do lightweight verification plus `pip install tensordict`; they do not create a full environment from scratch.
 
+For the vLLM rollout backend (`rollout.name=vllm`) the training host also needs:
+
+- `vllm==0.12.0` (verl 0.7.1 supports `vllm<=0.12.0`; vLLM pins `torch==2.9.0`)
+- `flash-attn` — required by verl's FSDP actor/ref models
+  (`attn_implementation=flash_attention_2`) and by `use_remove_padding=True`.
+  Official FlashAttention wheels stop at torch 2.8, so
+  `scripts/opd/setup_opd_env.sh` installs a community prebuilt
+  cu128/torch2.9/cp312 wheel by default.
+
+```bash
+bash scripts/opd/setup_opd_env.sh            # install vLLM + FlashAttention
+MODEL_PATH=... TEACHER_MODEL_PATH=... \
+bash scripts/opd/train_opd_sample.sh         # sampled-token OPD run
+```
+
 ## Tested Environment
 
 The current testing environment is:
 
 ```text
-verl         0.7.0.7
-torch        2.9.1.7
+verl         0.7.1
+torch        2.9.0+cu128        # vLLM 0.12.0 pins torch==2.9.0
 transformers 4.57.1
 torchao      0.9.0
-torchaudio   2.9.1.1
-torchvision  0.24.1.10
+torchaudio   2.9.0
+torchvision  0.24.0
+vllm         0.12.0             # rollout backend
+flash-attn   2.8.3+cu128torch2.9  # prebuilt cu128/torch2.9 wheel
+numpy        1.26.4             # verl pins numpy<2
+scipy        1.16.3             # >=1.18 requires numpy>=2
+opencv-python-headless 4.11.0.86  # >=4.12 requires numpy>=2
+cupy-cuda12x 13.6.0             # 14.x requires numpy>=2
 ```
+
+`verl` pins `numpy<2`, while recent `pyarrow` wheels require NumPy 2. If
+`import datasets` fails with `pyarrow requires NumPy 2.0 or newer`, install a
+NumPy-1.x-compatible Arrow release (21.0.0 is the minimum version `datasets`
+accepts):
+
+```bash
+pip install pyarrow==21.0.0
+```
+
+The OPD trainer config requires `verl >= 0.7.1` (`reward/reward` and
+`legacy_reward_impl` configs); `verl==0.7.0` does not include them.
 
 ## Data Layout
 
-By default, training and eval scripts look for data under:
+The scripts resolve the raw-data root in this order:
 
-```text
-<repo>/data
-```
+1. `DATA_DIR` environment variable
+2. `<repo>/data`
+3. `/root/autodl-tmp/models/datasets` (this machine's dataset root)
 
-Expected raw inputs:
+Expected raw inputs (parquet is preferred; JSONL is also accepted where listed):
 
 ```text
 data/
-  DAPO-Math-17k-dedup/distinct-prompts-with-rewards.parquet
-  AIME_2024/aime_2024_problems.parquet
-  AIME_2025/train.jsonl
+  DAPO-Math-17k/data/dapo-math-17k-dedup.parquet   # training
   MATH-500/test.jsonl
+  AIME_2024/aime_2024_problems.parquet
+  AIME_2025/train.parquet                          # or train.jsonl
+  AMC23/test.parquet
+  Minerva/test.jsonl
+  OlympiadBench/test.parquet
 ```
+
+The benchmarks are normalized to verl's RL data format and evaluated together:
+MATH-500, AIME 2024, AIME 2025, AMC 2023, Minerva, and OlympiadBench
+(text-only math subset, 674 problems). DAPO prompts are rewritten from the
+`Answer:` instruction to the boxed-answer instruction used for evaluation.
+
+Dataset sources: [Maxwell-Jia/AIME_2024](https://huggingface.co/datasets/Maxwell-Jia/AIME_2024),
+[yentinglin/aime_2025](https://huggingface.co/datasets/yentinglin/aime_2025),
+[zwhe99/amc23](https://huggingface.co/datasets/zwhe99/amc23),
+[svc-huggingface/minerva-math](https://huggingface.co/datasets/svc-huggingface/minerva-math),
+[math-ai/olympiadbench](https://huggingface.co/datasets/math-ai/olympiadbench).
 
 Generated files:
 
-- `data/grpo_processed/*.parquet` from `src/data/prepare_grpo_data.py`
-- `data/eval_processed/<variant>/*.parquet` from `src/data/process_eval_data.py`
+- `<DATA_DIR>/grpo_processed/*.parquet` from `src/data/prepare_grpo_data.py`
+- `<DATA_DIR>/eval_processed/<variant>/*.parquet` from `src/data/process_eval_data.py`
+
+By default the full DAPO-Math-17k-dedup set (17,391 prompts) is used for
+training. Set `DAPO_TRAIN_RATIO=0.8` to hold out 20% as `val_dapo.parquet`; the
+training scripts automatically add that split to the validation list when it
+exists.
+
+Data preparation can be run standalone:
+
+```bash
+python src/data/prepare_grpo_data.py \
+    --data-dir /root/autodl-tmp/models/datasets \
+    --output-dir /root/autodl-tmp/models/datasets/grpo_processed \
+    --train-ratio 1.0
+
+python src/data/process_eval_data.py \
+    --data_dir /root/autodl-tmp/models/datasets \
+    --output_dir /root/autodl-tmp/models/datasets/eval_processed/boxed \
+    --instruction_variant boxed
+```
 
 ## Memory Efficiency
 
@@ -301,6 +436,38 @@ TEACHER_MODEL_PATH=/path/to/teacher_model \
 MODEL_NAME=my-model \
 bash scripts/opd/train_opd.sh
 ```
+
+Sampled-token OPD with AIME24/AIME25 plateau checkpointing (vLLM rollout,
+batch 64, 80 steps, train rollout 8192 / eval 16382 tokens):
+
+```bash
+MODEL_PATH=/path/to/student_model \
+TEACHER_MODEL_PATH=/path/to/teacher_model \
+MODEL_NAME=student \
+bash scripts/opd/train_opd_sample.sh
+
+# Same run with the vocabulary-sized output projection frozen:
+MODEL_PATH=/path/to/student_model \
+TEACHER_MODEL_PATH=/path/to/teacher_model \
+MODEL_NAME=student \
+FREEZE_LM_HEAD=True \
+bash scripts/opd/train_opd_sample.sh
+```
+
+The launcher trains on `train_opd_5120.parquet` and reuses it when it already
+exists (`FORCE_RESPLIT=1` regenerates). It is produced by
+`src/data/split_opd_train.py` (seed `OPD_DATA_SEED`, default 42):
+
+- `train_opd_<N>.parquet` — `N = total_training_steps * train_batch_size`
+  prompts (5,120 for the default 80 x 64). One epoch over this file consumes
+  every prompt, so it is exactly the OPD data budget.
+- `train_rest.parquet` — the disjoint remainder (12,271 prompts by default),
+  untouched by the OPD run and ready for later training.
+- `opd_split_manifest.json` — counts/provenance/seed.
+
+If the OPD run stops early at the plateau, the unused rows of
+`train_opd_<N>.parquet` can be merged back with `train_rest.parquet`; both files
+keep the same `prepare_grpo_data.py` schema.
 
 OPD (separate teacher, multi-turn agent with tool calls):
 
