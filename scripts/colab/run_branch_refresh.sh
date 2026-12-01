@@ -1,0 +1,353 @@
+#!/bin/bash
+# Trajectory-refresh branching experiment (2026-12-01).
+#
+# Fork three branches from one mid-training checkpoint (model + AdamW state):
+#
+#   A  continue the original frozen base trajectories
+#   B  resample the *base* model on the same questions, freeze, then train
+#   C  resample the *current student* on the same questions, freeze, then train
+#
+# All branches use full-position RKL, token-mean normalisation, and the same
+# training-token budget.  Absorption is measured on frozen prefixes:
+#
+#   train    the 64 original base trajectories (selected_64)
+#   student  held-out-question rollouts sampled once from the branch checkpoint
+#
+# Stages are resumable; run them in one Colab session when possible because the
+# trunk checkpoint includes a ~7 GB optimizer.pt.  Large artifacts live in
+# WORK_ROOT (local /content); small results are synced to OUT_ROOT (Drive).
+#
+# Quick start (all stages, one session):
+#   bash scripts/colab/run_branch_refresh.sh
+#
+# Individual stages:
+#   STAGES="trunk" bash scripts/colab/run_branch_refresh.sh
+#
+# Key overrides:
+#   BRANCH_STEP=100          trunk step to fork from
+#   BRANCH_STEPS=50          branch token budget = 50 * one pass over A pool
+#   TRUNK_TARGET_STEP=100    train the trunk up to this step
+#   LR=3e-6                  same optimizer/lr in trunk and branches
+#   HELDOUT_PER_CLUSTER=2    held-out questions per query cluster
+#   HELDOUT_SAMPLES=8        free generations per held-out question
+#   WORK_ROOT=/content/branch_refresh_work
+#   OUT_ROOT=/content/drive/MyDrive/outputs/branch_refresh_20261201
+set -uo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+REPO=$(cd "$SCRIPT_DIR/../.." && pwd)
+
+PY=${PY:-${PYTHON:-${VENV_DIR:-/content/verl_env}/bin/python}}
+BASE=${BASE_MODEL:-/content/models/Qwen3-1.7B}
+TEACHER=${TEACHER_MODEL:-/content/models/Qwen3-4B-Instruct-2507}
+
+DATA_ROOT=${DATA_ROOT:-$REPO/outputs/multiquery_fixed_20261109}
+DATA=${DATA:-$DATA_ROOT/teacher_logp.jsonl}
+SELECTED_TRAIN=${SELECTED_TRAIN:-$DATA_ROOT/state_diversity/selected_64.json}
+PROMPTS=${PROMPTS:-$REPO/outputs/teacher_state_traj_20261109/prompts.pkl}
+QUERIES=${QUERIES:-$REPO/outputs/diverse_queries_20261109.json}
+PARQUET=${PARQUET:-/content/data/grpo_processed/train_opd_5120.parquet}
+
+OUT_ROOT=${OUT_ROOT:-/content/drive/MyDrive/outputs/branch_refresh_20261201}
+WORK_ROOT=${WORK_ROOT:-/content/branch_refresh_work}
+
+TRUNK_TARGET_STEP=${TRUNK_TARGET_STEP:-100}
+BRANCH_STEP=${BRANCH_STEP:-100}
+BRANCH_STEPS=${BRANCH_STEPS:-50}
+LR=${LR:-3e-6}
+BS=${BS:-64}
+SEED=${SEED:-0}
+TOPK=${TOPK:-128}
+POOL_SAMPLES=${POOL_SAMPLES:-64}
+HELDOUT_PER_CLUSTER=${HELDOUT_PER_CLUSTER:-2}
+HELDOUT_SAMPLES=${HELDOUT_SAMPLES:-8}
+EVAL_FRACS=${EVAL_FRACS:-0,0.2,0.4,0.6,0.8,1.0}
+BRANCH_TOKENS=${BRANCH_TOKENS:-}
+DEVICE=${DEVICE:-cuda}
+
+STAGES=${STAGES:-"prep trunk pool_base pool_student heldout_prefix branch_A branch_B branch_C accuracy analyze sync"}
+
+TRAIN=$REPO/scripts/analysis/train_fixed_pool_branch_rkl.py
+COLLECT=$REPO/scripts/analysis/collect_pool_rollouts.py
+SELECT_DIVERSE=$REPO/scripts/analysis/select_diverse_pool.py
+GEN=$REPO/scripts/analysis/gen_rollouts_for_queries.py
+CACHE=$REPO/scripts/analysis/cache_teacher_topk.py
+SCORE=$REPO/scripts/analysis/score_branch_rollouts.py
+ANALYZE=$REPO/scripts/analysis/analyze_branch_refresh.py
+
+STEP_TAG=step$(printf '%04d' "$BRANCH_STEP")
+TRUNK_DIR=$WORK_ROOT/trunk
+RUN_ROOT=${RUN_ROOT:-$WORK_ROOT/runs/$STEP_TAG}
+BRANCH_ROOT=$RUN_ROOT/branches
+POOL_B=$WORK_ROOT/pools/base_resampled
+POOL_C=$WORK_ROOT/pools/student_${STEP_TAG}
+PREFIX=$WORK_ROOT/prefixes
+HELD=$WORK_ROOT/heldout
+ACC=$RUN_ROOT/accuracy
+LOG=$WORK_ROOT/logs
+RESULT=$RUN_ROOT/results
+SEED_JSON=$PREFIX/seed.json
+
+mkdir -p "$OUT_ROOT" "$WORK_ROOT" "$LOG" "$RESULT" "$ACC" "$PREFIX" "$HELD"
+
+say() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
+die() { printf '[%s] ERROR: %s\n' "$(date '+%F %T')" "$*" >&2; exit 1; }
+
+[ -x "$PY" ] || die "python not found: $PY"
+[ -f "$BASE/config.json" ] || die "base model missing: $BASE"
+[ -f "$TEACHER/config.json" ] || die "teacher model missing: $TEACHER"
+[ -f "$DATA" ] || die "training pool missing: $DATA (upload it or set DATA)"
+[ -f "$SELECTED_TRAIN" ] || die "selected_64 missing: $SELECTED_TRAIN"
+[ -f "$PROMPTS" ] || die "prompts.pkl missing: $PROMPTS"
+[ -f "$QUERIES" ] || die "diverse_queries json missing: $QUERIES"
+[ -f "$PARQUET" ] || die "training parquet missing: $PARQUET"
+nvidia-smi -L 2>/dev/null | grep -q GPU || die "no GPU visible"
+
+if [ -z "$BRANCH_TOKENS" ]; then
+  BRANCH_TOKENS=$("$PY" - "$DATA" "$SELECTED_TRAIN" "$BRANCH_STEPS" <<'PY'
+import json, sys
+data, selected, steps = sys.argv[1], sys.argv[2], int(sys.argv[3])
+rows = [json.loads(line) for line in open(data)]
+sel = json.load(open(selected))
+toks = sum(min(len(rows[i]["response_ids"]), 7168) for i in sel)
+print(steps * toks)
+PY
+)
+fi
+say "BRANCH_TOKENS=$BRANCH_TOKENS (~$BRANCH_STEPS passes over the A pool)"
+
+train_spec() {  # branch data selected
+  case "$1" in
+    A) echo "$DATA $SELECTED_TRAIN" ;;
+    B) echo "$POOL_B/teacher_logp.jsonl $POOL_B/state_diversity/selected_64.json" ;;
+    C) echo "$POOL_C/teacher_logp.jsonl $POOL_C/state_diversity/selected_64.json" ;;
+    *) die "unknown branch $1" ;;
+  esac
+}
+
+sync_results() {
+  local dst=$OUT_ROOT/results/$STEP_TAG
+  mkdir -p "$dst"
+  cp -f "$RESULT"/analysis.json "$dst"/ 2>/dev/null || true
+  cp -f "$RESULT"/REPORT_zh.md "$dst"/ 2>/dev/null || true
+  cp -f "$PREFIX"/seed.json "$dst"/ 2>/dev/null || true
+  cp -f "$HELD"/heldout_queries.json "$dst"/ 2>/dev/null || true
+  cp -r "$ACC" "$dst"/ 2>/dev/null || true
+  for b in A B C; do
+    local bd=$BRANCH_ROOT/$b
+    [ -d "$bd" ] || continue
+    mkdir -p "$dst/branch_$b"
+    cp -f "$bd"/config.json "$bd"/metrics.jsonl "$bd"/eval_metrics.jsonl \
+          "$bd"/final.json "$dst/branch_$b"/ 2>/dev/null || true
+    [ -d "$bd/eval" ] && cp -r "$bd/eval" "$dst/branch_$b"/ 2>/dev/null || true
+  done
+  cp -f "$LOG"/*.log "$dst"/ 2>/dev/null || true
+  say "synced small results -> $dst"
+}
+
+run_stage() {
+  local stage=$1
+  say "===== stage: $stage ====="
+  case "$stage" in
+    prep)
+      "$PY" -I "$REPO/scripts/analysis/make_heldout_queries.py" \
+        --per-cluster "$HELDOUT_PER_CLUSTER" --seed "$SEED" \
+        --out "$HELD/heldout_queries.json" > "$LOG/make_heldout_queries.log" 2>&1 \
+        || die "make_heldout_queries failed"
+      "$PY" -I "$CACHE" \
+        --data "$DATA" --selected "$SELECTED_TRAIN" \
+        --teacher-path "$TEACHER" --topk "$TOPK" --device "$DEVICE" \
+        --out-jsonl "$PREFIX/train_prefix.jsonl" \
+        --out-cache "$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
+        > "$LOG/cache_train_prefix.log" 2>&1 \
+        || die "train-prefix teacher cache failed"
+      "$PY" - "$DATA" "$SELECTED_TRAIN" "$BRANCH_TOKENS" "$SEED_JSON" <<'PY'
+import json, sys
+data, selected, budget, out = sys.argv[1:]
+rows = [json.loads(line) for line in open(data)]
+sel = json.load(open(selected))
+toks = sum(min(len(rows[i]["response_ids"]), 7168) for i in sel)
+json.dump({"tokens_per_pass": toks, "branch_token_budget": int(budget),
+           "selected": sel, "data": data}, open(out, "w"), indent=2)
+PY
+      ;;
+
+    trunk)
+      local target=$TRUNK_TARGET_STEP
+      local target_tag
+      target_tag=$(printf '%04d' "$target")
+      if [ -f "$TRUNK_DIR/step_$target_tag/model.safetensors" ] \
+         || [ -f "$TRUNK_DIR/step_$target_tag/pytorch_model.bin" ]; then
+        say "trunk step $target already exists; skip"
+        return 0
+      fi
+      local latest_step=0 latest_dir=""
+      for d in "$TRUNK_DIR"/step_*; do
+        [ -d "$d" ] || continue
+        [ -f "$d/optimizer.pt" ] || continue
+        local s=${d##*/step_}; s=$((10#$s))
+        if [ "$s" -gt "$latest_step" ] && [ "$s" -lt "$target" ]; then
+          latest_step=$s; latest_dir=$d
+        fi
+      done
+      if [ -n "$latest_dir" ]; then
+        local add=$((target - latest_step))
+        say "resume trunk $latest_dir -> step $target (+$add)"
+        "$PY" -I "$TRAIN" \
+          --data "$DATA" --selected "$SELECTED_TRAIN" \
+          --resume-dir "$latest_dir" --teacher-path "$TEACHER" \
+          --steps "$add" --lr "$LR" --batch-size "$BS" --seed "$SEED" \
+          --save-at "$target" --save-optimizer --device "$DEVICE" \
+          --out-dir "$TRUNK_DIR" > "$LOG/trunk_${latest_step}_${target}.log" 2>&1
+      else
+        say "train trunk base -> step $target"
+        "$PY" -I "$TRAIN" \
+          --data "$DATA" --selected "$SELECTED_TRAIN" \
+          --model-path "$BASE" --teacher-path "$TEACHER" \
+          --steps "$target" --lr "$LR" --batch-size "$BS" --seed "$SEED" \
+          --save-at "$target" --save-optimizer --device "$DEVICE" \
+          --out-dir "$TRUNK_DIR" > "$LOG/trunk_0_${target}.log" 2>&1
+      fi
+      local rc=$?
+      [ "$rc" -eq 0 ] || { tail -40 "$LOG"/trunk_*.log; die "trunk failed rc=$rc"; }
+      [ -f "$TRUNK_DIR/step_$target_tag/optimizer.pt" ] \
+        || die "trunk checkpoint/optimizer missing after run"
+      ;;
+
+    pool_base)
+      if [ -f "$POOL_B/state_diversity/selected_64.json" ]; then
+        say "base resampled pool exists; skip"
+        return 0
+      fi
+      "$PY" -I "$COLLECT" \
+        --model-path "$BASE" --queries "$QUERIES" --prompts "$PROMPTS" \
+        --parquet "$PARQUET" --n-samples "$POOL_SAMPLES" --seed "$SEED" \
+        --out-dir "$POOL_B" > "$LOG/pool_base.log" 2>&1 \
+        || { tail -40 "$LOG/pool_base.log"; die "pool_base collection failed"; }
+      "$PY" -I "$SELECT_DIVERSE" --states "$POOL_B/teacher_states.npz" \
+        --out-dir "$POOL_B/state_diversity" > "$LOG/pool_base_select.log" 2>&1 \
+        || { tail -40 "$LOG/pool_base_select.log"; die "pool_base selection failed"; }
+      ;;
+
+    pool_student)
+      local ckpt=$TRUNK_DIR/step_$(printf '%04d' "$BRANCH_STEP")
+      [ -f "$ckpt/config.json" ] || die "branch checkpoint missing: $ckpt"
+      if [ -f "$POOL_C/state_diversity/selected_64.json" ]; then
+        say "student resampled pool exists; skip"
+        return 0
+      fi
+      "$PY" -I "$COLLECT" \
+        --model-path "$ckpt" --queries "$QUERIES" --prompts "$PROMPTS" \
+        --parquet "$PARQUET" --n-samples "$POOL_SAMPLES" --seed "$SEED" \
+        --out-dir "$POOL_C" > "$LOG/pool_student.log" 2>&1 \
+        || { tail -40 "$LOG/pool_student.log"; die "pool_student collection failed"; }
+      "$PY" -I "$SELECT_DIVERSE" --states "$POOL_C/teacher_states.npz" \
+        --out-dir "$POOL_C/state_diversity" > "$LOG/pool_student_select.log" 2>&1 \
+        || { tail -40 "$LOG/pool_student_select.log"; die "pool_student selection failed"; }
+      ;;
+
+    heldout_prefix)
+      local ckpt=$TRUNK_DIR/step_$(printf '%04d' "$BRANCH_STEP")
+      local tag=step$(printf '%04d' "$BRANCH_STEP")
+      [ -f "$ckpt/config.json" ] || die "branch checkpoint missing: $ckpt"
+      [ -f "$HELD/heldout_queries.json" ] || die "run prep first"
+      if [ ! -s "$HELD/${tag}_rollouts.jsonl" ]; then
+        "$PY" -I "$GEN" \
+          --model-path "$ckpt" --queries "$HELD/heldout_queries.json" \
+          --prompts "$PROMPTS" --parquet "$PARQUET" \
+          --n-queries 0 --n-samples "$HELDOUT_SAMPLES" --seed "$SEED" \
+          --out "$HELD/${tag}_rollouts.jsonl" > "$LOG/heldout_gen_$tag.log" 2>&1 \
+          || { tail -40 "$LOG/heldout_gen_$tag.log"; die "heldout generation failed"; }
+      fi
+      "$PY" -I "$CACHE" \
+        --data "$HELD/${tag}_rollouts.jsonl" \
+        --teacher-path "$TEACHER" --topk "$TOPK" --device "$DEVICE" \
+        --out-jsonl "$PREFIX/student_${tag}.jsonl" \
+        --out-cache "$PREFIX/student_${tag}_teacher_top${TOPK}.npz" \
+        > "$LOG/cache_heldout_$tag.log" 2>&1 \
+        || { tail -40 "$LOG/cache_heldout_$tag.log"; die "heldout cache failed"; }
+      "$PY" -I "$SCORE" --rollouts "$PREFIX/student_${tag}.jsonl" \
+        --out "$ACC/branchpoint.json" > "$LOG/score_branchpoint.log" 2>&1 \
+        || die "branchpoint scoring failed"
+      ;;
+
+    branch_A|branch_B|branch_C)
+      local b=${stage#branch_}
+      local out=$BRANCH_ROOT/$b
+      if [ -f "$out/final.json" ]; then
+        say "branch $b already finished; skip"
+        return 0
+      fi
+      read -r bdata bsel <<< "$(train_spec "$b")"
+      local ckpt=$TRUNK_DIR/step_$(printf '%04d' "$BRANCH_STEP")
+      local tag=step$(printf '%04d' "$BRANCH_STEP")
+      [ -f "$ckpt/optimizer.pt" ] || die "optimizer state missing: $ckpt/optimizer.pt"
+      for f in "$PREFIX/train_prefix.jsonl" \
+               "$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
+               "$PREFIX/student_${tag}.jsonl" \
+               "$PREFIX/student_${tag}_teacher_top${TOPK}.npz"; do
+        [ -f "$f" ] || die "missing eval prefix: $f (run prep/heldout_prefix first)"
+      done
+      say "train branch $b from $ckpt on $bdata"
+      "$PY" -I "$TRAIN" \
+        --data "$bdata" --selected "$bsel" \
+        --init-from "$ckpt" --require-optimizer --teacher-path "$TEACHER" \
+        --token-budget "$BRANCH_TOKENS" --lr "$LR" --batch-size "$BS" \
+        --seed "$SEED" --device "$DEVICE" --out-dir "$out" \
+        --eval-prefix "train=$PREFIX/train_prefix.jsonl::$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
+        --eval-prefix "student=$PREFIX/student_${tag}.jsonl::$PREFIX/student_${tag}_teacher_top${TOPK}.npz" \
+        --eval-fracs "$EVAL_FRACS" \
+        > "$LOG/branch_${b}_${STEP_TAG}.log" 2>&1
+      local rc=$?
+      [ "$rc" -eq 0 ] || { tail -60 "$LOG/branch_${b}_${STEP_TAG}.log"; die "branch $b failed rc=$rc"; }
+      ;;
+
+    accuracy)
+      local tag=step$(printf '%04d' "$BRANCH_STEP")
+      for b in A B C; do
+        local bd=$BRANCH_ROOT/$b
+        [ -f "$bd/final.json" ] || { say "branch $b not finished; skip accuracy"; continue; }
+        local fckpt
+        fckpt=$("$PY" -c "import json;print(json.load(open('$bd/final.json'))['checkpoint'])")
+        [ -f "$fckpt/config.json" ] || die "final checkpoint missing for $b: $fckpt"
+        if [ ! -s "$ACC/${b}_final_rollouts.jsonl" ]; then
+          "$PY" -I "$GEN" \
+            --model-path "$fckpt" --queries "$HELD/heldout_queries.json" \
+            --prompts "$PROMPTS" --parquet "$PARQUET" \
+            --n-queries 0 --n-samples "$HELDOUT_SAMPLES" --seed "$SEED" \
+            --out "$ACC/${b}_final_rollouts.jsonl" \
+            > "$LOG/acc_gen_${b}.log" 2>&1 \
+            || { tail -40 "$LOG/acc_gen_${b}.log"; die "accuracy generation $b failed"; }
+        fi
+        "$PY" -I "$SCORE" --rollouts "$ACC/${b}_final_rollouts.jsonl" \
+          --out "$ACC/${b}_final.json" > "$LOG/acc_score_${b}.log" 2>&1 \
+          || die "accuracy scoring $b failed"
+      done
+      ;;
+
+    analyze)
+      local tag=step$(printf '%04d' "$BRANCH_STEP")
+      "$PY" -I "$ANALYZE" \
+        --work-root "$RUN_ROOT" --out-dir "$RESULT" \
+        --branches A B C \
+        --set-jsonl "train=$PREFIX/train_prefix.jsonl" \
+        --set-jsonl "student=$PREFIX/student_${tag}.jsonl" \
+        > "$LOG/analyze.log" 2>&1 \
+        || { tail -60 "$LOG/analyze.log"; die "analysis failed"; }
+      ;;
+
+    sync)
+      sync_results
+      ;;
+
+    *)
+      die "unknown stage: $stage"
+      ;;
+  esac
+}
+
+for stage in $STAGES; do
+  run_stage "$stage"
+done
+
+say "ALL DONE"
