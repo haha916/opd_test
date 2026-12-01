@@ -154,16 +154,17 @@ run_stage() {
   case "$stage" in
     prep)
       "$PY" -I "$REPO/scripts/analysis/make_heldout_queries.py" \
+        --prompts "$PROMPTS" --queries "$QUERIES" \
         --per-cluster "$HELDOUT_PER_CLUSTER" --seed "$SEED" \
         --out "$HELD/heldout_queries.json" > "$LOG/make_heldout_queries.log" 2>&1 \
-        || die "make_heldout_queries failed"
+        || { tail -40 "$LOG/make_heldout_queries.log"; die "make_heldout_queries failed"; }
       "$PY" -I "$CACHE" \
         --data "$DATA" --selected "$SELECTED_TRAIN" \
         --teacher-path "$TEACHER" --topk "$TOPK" --device "$DEVICE" \
         --out-jsonl "$PREFIX/train_prefix.jsonl" \
         --out-cache "$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
         > "$LOG/cache_train_prefix.log" 2>&1 \
-        || die "train-prefix teacher cache failed"
+        || { tail -40 "$LOG/cache_train_prefix.log"; die "train-prefix teacher cache failed"; }
       "$PY" - "$DATA" "$SELECTED_TRAIN" "$BRANCH_TOKENS" "$SEED_JSON" <<'PY'
 import json, sys
 data, selected, budget, out = sys.argv[1:]
