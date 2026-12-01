@@ -41,26 +41,16 @@ PY=${PY:-${PYTHON:-${VENV_DIR:-/content/verl_env}/bin/python}}
 BASE=${BASE_MODEL:-/content/models/Qwen3-1.7B}
 TEACHER=${TEACHER_MODEL:-/content/models/Qwen3-4B-Instruct-2507}
 
-# Data lives on Drive, following the other Colab runbooks.  Fall back to
-# repo-local copies when the Drive mount is absent (e.g. local runs).
-OUTPUT_ROOT=${OUTPUT_ROOT:-/content/drive/MyDrive/outputs}
-DATA_ROOT=${DATA_ROOT:-$OUTPUT_ROOT/multiquery_fixed_20261109}
-if [ ! -f "$DATA_ROOT/teacher_logp.jsonl" ] \
-   && [ -f "$REPO/outputs/multiquery_fixed_20261109/teacher_logp.jsonl" ]; then
-  DATA_ROOT=$REPO/outputs/multiquery_fixed_20261109
-fi
-DATA=${DATA:-$DATA_ROOT/teacher_logp.jsonl}
-SELECTED_TRAIN=${SELECTED_TRAIN:-$DATA_ROOT/state_diversity/selected_64.json}
-PROMPTS=${PROMPTS:-$OUTPUT_ROOT/teacher_state_traj_20261109/prompts.pkl}
-if [ ! -f "$PROMPTS" ] && [ -f "$REPO/outputs/teacher_state_traj_20261109/prompts.pkl" ]; then
-  PROMPTS=$REPO/outputs/teacher_state_traj_20261109/prompts.pkl
-fi
-QUERIES=${QUERIES:-$OUTPUT_ROOT/diverse_queries_20261109.json}
-if [ ! -f "$QUERIES" ] && [ -f "$REPO/outputs/diverse_queries_20261109.json" ]; then
-  QUERIES=$REPO/outputs/diverse_queries_20261109.json
-fi
-PARQUET=${PARQUET:-/content/data/grpo_processed/train_opd_5120.parquet}
+# Experiment data is committed to the repo under assets/, so a fresh Colab
+# runtime gets everything from `git pull` (models/env come from bootstrap).
+ASSET_ROOT=${ASSET_ROOT:-$REPO/assets/branch_refresh_20261201}
+DATA=${DATA:-$ASSET_ROOT/train_64.jsonl}
+SELECTED_TRAIN=${SELECTED_TRAIN:-$ASSET_ROOT/selected_64.json}
+PROMPTS=${PROMPTS:-$ASSET_ROOT/prompts.pkl}
+QUERIES=${QUERIES:-$ASSET_ROOT/diverse_queries_20261109.json}
+PARQUET=${PARQUET:-$ASSET_ROOT/train_opd_5120.parquet}
 
+OUTPUT_ROOT=${OUTPUT_ROOT:-/content/drive/MyDrive/outputs}
 OUT_ROOT=${OUT_ROOT:-$OUTPUT_ROOT/branch_refresh_20261201}
 WORK_ROOT=${WORK_ROOT:-/content/branch_refresh_work}
 
