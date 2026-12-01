@@ -17,20 +17,26 @@ top-K；A/B/C 每训练相同数量 token，就在这批前缀上测一次师生
 
 ## 前提：数据和代码
 
-- 代码需要包含本次新增的 `scripts/analysis/branch_refresh_*.py`、
-  `train_fixed_pool_branch_rkl.py`、`scripts/colab/run_branch_refresh.sh`。
-- 训练池文件（约 40 MB）如果不在 Colab 的 repo/Drive 里，先在 AutoDL 上打包：
+- 代码：Colab repo 直接拉 `haha916/opd_test` main（本次已 push）：
 
   ```bash
-  cd /root/autodl-tmp/OPSD_OnPolicyDistillation
-  tar czf /root/autodl-tmp/branch_refresh_data_20261201.tar.gz \
-    outputs/multiquery_fixed_20261109/teacher_logp.jsonl \
-    outputs/multiquery_fixed_20261109/state_diversity/selected_64.json \
-    outputs/teacher_state_traj_20261109/prompts.pkl \
-    outputs/diverse_queries_20261109.json
+  cd /content/OPSD_OnPolicyDistillation
+  git pull opd_test main
   ```
 
-  把 tar 上传到 `MyDrive/outputs/`，然后在 Cell 0 解包到 repo 根目录。
+- 数据：按其他 Colab 实验的习惯，**直接放 Drive，不用压缩包**。需要这 4 个文件：
+
+  ```
+  /content/drive/MyDrive/outputs/multiquery_fixed_20261109/teacher_logp.jsonl
+  /content/drive/MyDrive/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json
+  /content/drive/MyDrive/outputs/teacher_state_traj_20261109/prompts.pkl
+  /content/drive/MyDrive/outputs/diverse_queries_20261109.json
+  ```
+
+  `prompts.pkl` 和 `diverse_queries_20261109.json` 是 restore 实验已经在用的
+  Drive 路径；前两个从 AutoDL 的 `outputs/multiquery_fixed_20261109/` 直接上传
+  到 Drive 的对应目录即可。脚本会先找 Drive，找不到再回退到 repo 里的
+  `outputs/...`。
 
 - GPU 需要 ≥24 GB 显存（teacher 4B + student 1.7B + AdamW 状态 ≈18 GB，
   另加激活）；A100 40 GB 最稳。运行时**不要中途重启**：trunk 的
@@ -51,32 +57,24 @@ drive.mount('/content/drive')
 set -uo pipefail
 REPO=/content/OPSD_OnPolicyDistillation
 PY=/content/verl_env/bin/python
-DATA=$REPO/outputs/multiquery_fixed_20261109/teacher_logp.jsonl
+OUTPUT_ROOT=/content/drive/MyDrive/outputs
+DATA_ROOT=$OUTPUT_ROOT/multiquery_fixed_20261109
 
-# 如果代码不在 repo 里，从 Drive 的代码包解压（或用 git pull）
-CODE_TAR=/content/drive/MyDrive/outputs/branch_refresh_code_20261201.tar.gz
-if [ -f "$CODE_TAR" ]; then
-  tar xzf "$CODE_TAR" -C "$REPO"
-fi
-
-# 如果数据不在 repo 里，从 Drive 的数据包解压
-if [ ! -f "$DATA" ]; then
-  TAR=/content/drive/MyDrive/outputs/branch_refresh_data_20261201.tar.gz
-  if [ -f "$TAR" ]; then
-    tar xzf "$TAR" -C "$REPO"
-  fi
-fi
+# 代码：拉最新 main（如果 repo 有本地改动，先 git status 看一下）
+cd "$REPO"
+git pull --ff-only opd_test main || echo "git pull skipped/failed"
 
 [ -x "$PY" ] && echo "OK python" || echo "MISS python"
 for f in \
-  "$DATA" \
-  "$REPO/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json" \
-  "$REPO/outputs/teacher_state_traj_20261109/prompts.pkl" \
-  "$REPO/outputs/diverse_queries_20261109.json" \
+  "$DATA_ROOT/teacher_logp.jsonl" \
+  "$DATA_ROOT/state_diversity/selected_64.json" \
+  "$OUTPUT_ROOT/teacher_state_traj_20261109/prompts.pkl" \
+  "$OUTPUT_ROOT/diverse_queries_20261109.json" \
   /content/models/Qwen3-1.7B/config.json \
   /content/models/Qwen3-4B-Instruct-2507/config.json \
   /content/data/grpo_processed/train_opd_5120.parquet \
-  "$REPO/scripts/colab/run_branch_refresh.sh"; do
+  "$REPO/scripts/colab/run_branch_refresh.sh" \
+  "$REPO/scripts/analysis/train_fixed_pool_branch_rkl.py"; do
   [ -e "$f" ] && echo "OK   $f" || echo "MISS $f"
 done
 "$PY" -c "import torch, transformers, vllm; print('env OK')"

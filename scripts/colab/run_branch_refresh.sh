@@ -31,7 +31,7 @@
 #   HELDOUT_PER_CLUSTER=2    held-out questions per query cluster
 #   HELDOUT_SAMPLES=8        free generations per held-out question
 #   WORK_ROOT=/content/branch_refresh_work
-#   OUT_ROOT=/content/drive/MyDrive/outputs/branch_refresh_20261201
+#   OUTPUT_ROOT=/content/drive/MyDrive/outputs
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -41,14 +41,27 @@ PY=${PY:-${PYTHON:-${VENV_DIR:-/content/verl_env}/bin/python}}
 BASE=${BASE_MODEL:-/content/models/Qwen3-1.7B}
 TEACHER=${TEACHER_MODEL:-/content/models/Qwen3-4B-Instruct-2507}
 
-DATA_ROOT=${DATA_ROOT:-$REPO/outputs/multiquery_fixed_20261109}
+# Data lives on Drive, following the other Colab runbooks.  Fall back to
+# repo-local copies when the Drive mount is absent (e.g. local runs).
+OUTPUT_ROOT=${OUTPUT_ROOT:-/content/drive/MyDrive/outputs}
+DATA_ROOT=${DATA_ROOT:-$OUTPUT_ROOT/multiquery_fixed_20261109}
+if [ ! -f "$DATA_ROOT/teacher_logp.jsonl" ] \
+   && [ -f "$REPO/outputs/multiquery_fixed_20261109/teacher_logp.jsonl" ]; then
+  DATA_ROOT=$REPO/outputs/multiquery_fixed_20261109
+fi
 DATA=${DATA:-$DATA_ROOT/teacher_logp.jsonl}
 SELECTED_TRAIN=${SELECTED_TRAIN:-$DATA_ROOT/state_diversity/selected_64.json}
-PROMPTS=${PROMPTS:-$REPO/outputs/teacher_state_traj_20261109/prompts.pkl}
-QUERIES=${QUERIES:-$REPO/outputs/diverse_queries_20261109.json}
+PROMPTS=${PROMPTS:-$OUTPUT_ROOT/teacher_state_traj_20261109/prompts.pkl}
+if [ ! -f "$PROMPTS" ] && [ -f "$REPO/outputs/teacher_state_traj_20261109/prompts.pkl" ]; then
+  PROMPTS=$REPO/outputs/teacher_state_traj_20261109/prompts.pkl
+fi
+QUERIES=${QUERIES:-$OUTPUT_ROOT/diverse_queries_20261109.json}
+if [ ! -f "$QUERIES" ] && [ -f "$REPO/outputs/diverse_queries_20261109.json" ]; then
+  QUERIES=$REPO/outputs/diverse_queries_20261109.json
+fi
 PARQUET=${PARQUET:-/content/data/grpo_processed/train_opd_5120.parquet}
 
-OUT_ROOT=${OUT_ROOT:-/content/drive/MyDrive/outputs/branch_refresh_20261201}
+OUT_ROOT=${OUT_ROOT:-$OUTPUT_ROOT/branch_refresh_20261201}
 WORK_ROOT=${WORK_ROOT:-/content/branch_refresh_work}
 
 TRUNK_TARGET_STEP=${TRUNK_TARGET_STEP:-100}
