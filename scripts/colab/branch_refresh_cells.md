@@ -17,26 +17,27 @@ top-K；A/B/C 每训练相同数量 token，就在这批前缀上测一次师生
 
 ## 前提：数据和代码
 
-- 代码：Colab repo 直接拉 `haha916/opd_test` main（本次已 push）：
+按其他 Colab runbook 的同一套流程，Cell 1 会在**新 runtime** 上：
 
-  ```bash
-  cd /content/OPSD_OnPolicyDistillation
-  git pull opd_test main
-  ```
+- clone/pull `haha916/opd_test` main（本次实验代码已 push）
+- 建 `/content/verl_env`（vLLM/verl，已有则跳过）
+- 下载 `Qwen3-1.7B` 和 `Qwen3-4B-Instruct-2507`
+- 下载 DAPO/评测数据并切出 `train_opd_5120.parquet`
+- 安装 B/C 池选择需要的 `scikit-learn`
 
-- 数据：按其他 Colab 实验的习惯，**直接放 Drive，不用压缩包**。需要这 4 个文件：
+实验本身还需要 Drive 上这 4 个文件（**直接上传，不用压缩包**）：
 
-  ```
-  /content/drive/MyDrive/outputs/multiquery_fixed_20261109/teacher_logp.jsonl
-  /content/drive/MyDrive/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json
-  /content/drive/MyDrive/outputs/teacher_state_traj_20261109/prompts.pkl
-  /content/drive/MyDrive/outputs/diverse_queries_20261109.json
-  ```
+```
+/content/drive/MyDrive/outputs/multiquery_fixed_20261109/teacher_logp.jsonl
+/content/drive/MyDrive/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json
+/content/drive/MyDrive/outputs/teacher_state_traj_20261109/prompts.pkl
+/content/drive/MyDrive/outputs/diverse_queries_20261109.json
+```
 
-  `prompts.pkl` 和 `diverse_queries_20261109.json` 是 restore 实验已经在用的
-  Drive 路径；前两个从 AutoDL 的 `outputs/multiquery_fixed_20261109/` 直接上传
-  到 Drive 的对应目录即可。脚本会先找 Drive，找不到再回退到 repo 里的
-  `outputs/...`。
+`prompts.pkl` 和 `diverse_queries_20261109.json` 是 restore 实验已经在用的
+Drive 路径；前两个从 AutoDL 的 `outputs/multiquery_fixed_20261109/` 单独上传
+到 Drive 对应目录即可。脚本会先找 Drive，找不到再回退到 repo 里的
+`outputs/...`。
 
 - GPU 需要 ≥24 GB 显存（teacher 4B + student 1.7B + AdamW 状态 ≈18 GB，
   另加激活）；A100 40 GB 最稳。运行时**不要中途重启**：trunk 的
@@ -45,48 +46,108 @@ top-K；A/B/C 每训练相同数量 token，就在这批前缀上测一次师生
 
 ---
 
-## Cell 0 — mount Drive + 环境/数据自检
+## Cell 0 — mount Drive
 
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
 ```
 
+## Cell 1 — fresh runtime setup + 代码/模型/数据/Drive 检查
+
+新 runtime 的 `/content` 是空的；这一格按其他 Colab runbook 的同一套流程
+clone/pull repo、建 `/content/verl_env`、下载 Qwen3-1.7B 和
+Qwen3-4B-Instruct-2507、准备 DAPO/评测数据、切出 `train_opd_5120.parquet`，
+最后检查本实验需要的 Drive 文件。已有环境会自动跳过。
+
 ```bash
 %%bash
-set -uo pipefail
+set -euo pipefail
 REPO=/content/OPSD_OnPolicyDistillation
-PY=/content/verl_env/bin/python
+VENV=/content/verl_env
+MODELS=/content/models
+DATA=/content/data
 OUTPUT_ROOT=/content/drive/MyDrive/outputs
 DATA_ROOT=$OUTPUT_ROOT/multiquery_fixed_20261109
 
-# 代码：拉最新 main（如果 repo 有本地改动，先 git status 看一下）
-cd "$REPO"
-git pull --ff-only opd_test main || echo "git pull skipped/failed"
+# 1) repo
+if [ -d "$REPO/.git" ]; then
+  git -C "$REPO" pull --ff-only || true
+else
+  git clone --depth 1 --branch main https://github.com/haha916/opd_test.git "$REPO"
+fi
+git -C "$REPO" log --oneline -1
 
-[ -x "$PY" ] && echo "OK python" || echo "MISS python"
+# 2) venv + vLLM/verl（不下载模型/数据、不训练）
+if [ ! -x "$VENV/bin/python" ]; then
+  REPO_DIR="$REPO" VENV_DIR="$VENV" MODEL_ROOT="$MODELS" DATA_DIR="$DATA" \
+  INSTALL_ENV=1 DOWNLOAD_MODELS=0 PREPARE_DATA=0 RUN_PIPELINE=0 \
+    bash "$REPO/scripts/colab/bootstrap_colab.sh"
+fi
+
+# 3) student Qwen3-1.7B + teacher Qwen3-4B-Instruct-2507
+if [ ! -f "$MODELS/Qwen3-1.7B/config.json" ] \
+   || [ ! -f "$MODELS/Qwen3-4B-Instruct-2507/config.json" ]; then
+  PYTHON="$VENV/bin/python" MODEL_ROOT="$MODELS" \
+  STUDENT_ID=Qwen/Qwen3-1.7B \
+  TEACHER_ID=Qwen/Qwen3-4B-Instruct-2507 \
+    bash "$REPO/scripts/utils/download_qwen3_models.sh"
+fi
+
+# 4) DAPO + 评测数据（bootstrap 的 prepare_grpo_data）
+if [ ! -f "$DATA/grpo_processed/train.parquet" ] \
+   || [ ! -f "$DATA/grpo_processed/val_aime24.parquet" ]; then
+  REPO_DIR="$REPO" VENV_DIR="$VENV" MODEL_ROOT="$MODELS" DATA_DIR="$DATA" \
+  INSTALL_ENV=0 DOWNLOAD_MODELS=0 PREPARE_DATA=1 RUN_PIPELINE=0 \
+    bash "$REPO/scripts/colab/bootstrap_colab.sh"
+fi
+
+# 5) 5120 OPD split（train_opd_5120.parquet；ground truth 用）
+if [ ! -f "$DATA/grpo_processed/train_opd_5120.parquet" ]; then
+  "$VENV/bin/python" "$REPO/src/data/split_opd_train.py" \
+    --input "$DATA/grpo_processed/train.parquet" \
+    --output-dir "$DATA/grpo_processed" \
+    --opd-size 5120 --seed 42
+fi
+
+# 6) B/C 池的 state-diversity 选择需要 sklearn
+"$VENV/bin/python" -m pip install -q scikit-learn
+
+# 7) 自检：环境 + 代码 + 模型 + 数据 + Drive 训练池
+echo
+echo "=== setup check ==="
 for f in \
+  "$VENV/bin/python" \
+  "$MODELS/Qwen3-1.7B/config.json" \
+  "$MODELS/Qwen3-4B-Instruct-2507/config.json" \
+  "$DATA/grpo_processed/train_opd_5120.parquet" \
+  "$DATA/grpo_processed/val_aime24.parquet" \
+  "$REPO/scripts/colab/run_branch_refresh.sh" \
+  "$REPO/scripts/analysis/train_fixed_pool_branch_rkl.py" \
   "$DATA_ROOT/teacher_logp.jsonl" \
   "$DATA_ROOT/state_diversity/selected_64.json" \
   "$OUTPUT_ROOT/teacher_state_traj_20261109/prompts.pkl" \
-  "$OUTPUT_ROOT/diverse_queries_20261109.json" \
-  /content/models/Qwen3-1.7B/config.json \
-  /content/models/Qwen3-4B-Instruct-2507/config.json \
-  /content/data/grpo_processed/train_opd_5120.parquet \
-  "$REPO/scripts/colab/run_branch_refresh.sh" \
-  "$REPO/scripts/analysis/train_fixed_pool_branch_rkl.py"; do
-  [ -e "$f" ] && echo "OK   $f" || echo "MISS $f"
+  "$OUTPUT_ROOT/diverse_queries_20261109.json"; do
+  [ -e "$f" ] && echo "OK   $f" || { echo "MISS $f"; exit 1; }
 done
-"$PY" -c "import torch, transformers, vllm; print('env OK')"
+
+"$VENV/bin/python" -c "import numpy, torch, transformers, vllm, sklearn; print('env OK')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 ```
 
-如果 `train_opd_5120.parquet` 不在，检查 bootstrap 脚本下载后的实际路径，
-并把它传给 `PARQUET=...`。
+如果这里 `MISS` 的是 `multiquery_fixed_20261109` 或 `teacher_state_traj_20261109`，
+把这些文件按下面的 Drive 路径单独上传（不要打包）：
+
+```
+/content/drive/MyDrive/outputs/multiquery_fixed_20261109/teacher_logp.jsonl
+/content/drive/MyDrive/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json
+/content/drive/MyDrive/outputs/teacher_state_traj_20261109/prompts.pkl
+/content/drive/MyDrive/outputs/diverse_queries_20261109.json
+```
 
 ---
 
-## Cell 1 — 准备：留出题 + 原训练前缀教师缓存
+## Cell 2 — 准备：留出题 + 原训练前缀教师缓存
 
 ```bash
 %%bash
@@ -104,7 +165,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 2 — 训练 trunk 到中期 checkpoint（默认 step 100）
+## Cell 3 — 训练 trunk 到中期 checkpoint（默认 step 100）
 
 ```bash
 %%bash
@@ -124,7 +185,7 @@ trunk 用原 base 轨迹、全位置 RKL、lr 3e-6、bs 64、seed 0。它不是�
 
 ---
 
-## Cell 3 — 分支 B 的数据：base 重新采样
+## Cell 4 — 分支 B 的数据：base 重新采样
 
 ```bash
 %%bash
@@ -139,7 +200,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 4 — 分支 C 的数据：分支点学生重新采样
+## Cell 5 — 分支 C 的数据：分支点学生重新采样
 
 ```bash
 %%bash
@@ -154,7 +215,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 5 — 分支点留出前缀 + 教师缓存
+## Cell 6 — 分支点留出前缀 + 教师缓存
 
 ```bash
 %%bash
@@ -175,7 +236,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 6a / 6b / 6c — 三条分支
+## Cell 7a / 7b / 7c — 三条分支
 
 三条分支都从 `trunk/step_0100` 加载同一模型 + 优化器状态；RKL、token-mean
 归一化、训练 token 预算相同。默认预算是 A 池 50 个完整 pass：
@@ -220,7 +281,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 7 — 终点自由生成正确率
+## Cell 8 — 终点自由生成正确率
 
 ```bash
 %%bash
@@ -235,7 +296,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 8 — 汇总
+## Cell 9 — 汇总
 
 ```bash
 %%bash
@@ -260,7 +321,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
-## Cell 9（可选）— 早/晚 checkpoint 重复
+## Cell 10（可选）— 早/晚 checkpoint 重复
 
 trunk 支持继续往后训并再存一个分叉点：
 
