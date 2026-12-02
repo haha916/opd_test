@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Full-position RKL trainer for the trajectory-refresh branching experiment.
+"""Full-position KL trainer for the trajectory-refresh branching experiment.
 
 Differences from ``train_fixed_pool_position_mask_loss.py``:
 
@@ -10,11 +10,16 @@ Differences from ``train_fixed_pool_position_mask_loss.py``:
     tokens;
   * optionally evaluates a set of frozen prefixes at fixed token milestones
     against a cached teacher top-K distribution, writing per-position
-    RKL/FKL arrays for question-clustered analysis.
+    RKL/FKL arrays for question-clustered analysis;
+  * ``--loss`` selects the trained direction: ``rkl`` (default),
+    ``fkl``, or ``rkl_fkl`` (RKL + ``--fkl-weight`` * FKL).
 
-The loss is exactly ``mean_{t in batch} RKL(p_S(·|x_{<t}) || p_T(·|x_{<t}))``
-over every response position, matching the mask-free version of the existing
-fixed-pool trainer.
+The default loss is exactly
+``mean_{t in batch} RKL(p_S(·|x_{<t}) || p_T(·|x_{<t}))`` over every response
+position, matching the mask-free version of the existing fixed-pool trainer.
+Setting ``--loss fkl`` instead trains
+``mean_{t in batch} FKL(p_T(·|x_{<t}) || p_S(·|x_{<t}))``, the mass-covering
+direction.
 
 Examples:
   # trunk: base -> step 100, save weights + optimizer
@@ -117,6 +122,11 @@ def main():
                     help="additional steps (0 = unbounded unless token-budget)")
     ap.add_argument("--token-budget", type=int, default=0,
                     help="stop after this many response tokens (0 = use steps)")
+    ap.add_argument("--loss", choices=["rkl", "fkl", "rkl_fkl"],
+                    default="rkl",
+                    help="trained KL direction over response positions")
+    ap.add_argument("--fkl-weight", type=float, default=1.0,
+                    help="FKL weight when --loss rkl_fkl")
     ap.add_argument("--lr", type=float, default=3e-6)
     ap.add_argument("--weight-decay", type=float, default=0.01)
     ap.add_argument("--batch-size", type=int, default=64)
@@ -294,7 +304,7 @@ def main():
     t0 = time.time()
     metrics_path = out_dir / "metrics.jsonl"
     fm = open(metrics_path, "a" if args.resume_dir else "w")
-    rkl_all_sum = fkl_all_sum = 0.0
+    rkl_all_sum = fkl_all_sum = loss_all_sum = 0.0
     n_all = 0
     step_limit = start_step + args.steps if args.steps > 0 else None
 
@@ -313,7 +323,7 @@ def main():
             ptr += 1
         total_tokens = sum(len(rows[i]["response_ids"]) for i in batch)
         opt.zero_grad()
-        rkl_sum = fkl_sum = 0.0
+        rkl_sum = fkl_sum = loss_step_sum = 0.0
         for pi in batch:
             r = rows[pi]
             rr = len(r["response_ids"])
@@ -332,26 +342,41 @@ def main():
                     c1 = min(L, c0 + args.chunk)
                     lpt = torch.log_softmax(lt[c0:c1].float(), dim=-1)
                     lps = torch.log_softmax(ls[c0:c1].float(), dim=-1)
-                    ps = lps.exp()
                     pt = lpt.exp()
-                    rkl_pos = (ps * (lps - lpt)).sum(-1)
-                    fkl_pos = (pt * (lpt - lps.detach())).sum(-1)
-                    loss_sum = loss_sum + rkl_pos.sum()
+                    if args.loss == "rkl":
+                        ps = lps.exp()
+                        rkl_pos = (ps * (lps - lpt)).sum(-1)
+                        loss_pos = rkl_pos
+                        fkl_pos = (pt * (lpt - lps.detach())).sum(-1)
+                    elif args.loss == "fkl":
+                        fkl_pos = (pt * (lpt - lps)).sum(-1)
+                        loss_pos = fkl_pos
+                        ps = lps.detach().exp()
+                        rkl_pos = (ps * (lps.detach() - lpt)).sum(-1)
+                    else:  # rkl_fkl
+                        ps = lps.exp()
+                        rkl_pos = (ps * (lps - lpt)).sum(-1)
+                        fkl_pos = (pt * (lpt - lps)).sum(-1)
+                        loss_pos = rkl_pos + args.fkl_weight * fkl_pos
+                    loss_sum = loss_sum + loss_pos.sum()
                     rkl_sum += float(rkl_pos.detach().sum())
-                    fkl_sum += float(fkl_pos.sum())
-                    del lpt, lps, ps, pt, rkl_pos, fkl_pos
+                    fkl_sum += float(fkl_pos.detach().sum())
+                    del lpt, lps, ps, pt, rkl_pos, fkl_pos, loss_pos
                 (loss_sum / total_tokens).backward()
+                loss_step_sum += float(loss_sum.detach())
                 del ids, lt, ls, loss_sum
         torch.nn.utils.clip_grad_norm_(student.parameters(), args.grad_clip)
         opt.step()
         tokens_seen += total_tokens
         rkl_all_sum += rkl_sum
         fkl_all_sum += fkl_sum
+        loss_all_sum += loss_step_sum
         n_all += total_tokens
 
         rec = {
             "step": step, "tokens_seen": int(tokens_seen),
             "batch_tokens": int(total_tokens),
+            "mean_loss_all": loss_step_sum / max(total_tokens, 1),
             "mean_rkl_all": rkl_sum / max(total_tokens, 1),
             "mean_fkl_all": fkl_sum / max(total_tokens, 1),
             "elapsed_s": float(time.time() - t0),
@@ -361,6 +386,7 @@ def main():
         fm.flush()
         if (step - start_step) % args.log_every == 0:
             log(f"step {step} tokens={tokens_seen} "
+                f"loss={rec['mean_loss_all']:.5f} "
                 f"rkl={rec['mean_rkl_all']:.5f} "
                 f"fkl={rec['mean_fkl_all']:.5f} "
                 f"elapsed={rec['elapsed_s']:.0f}s")
@@ -384,6 +410,9 @@ def main():
     final = {
         "final_step": int(step),
         "tokens_seen": int(tokens_seen),
+        "loss": args.loss,
+        "fkl_weight": args.fkl_weight,
+        "mean_loss_all": loss_all_sum / max(n_all, 1),
         "mean_rkl_all": rkl_all_sum / max(n_all, 1),
         "mean_fkl_all": fkl_all_sum / max(n_all, 1),
         "steps_run": int(step - start_step),

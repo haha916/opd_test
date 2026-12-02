@@ -165,6 +165,23 @@ def main():
         fp = work / "branches" / b / "final.json"
         final[b] = json.loads(fp.read_text()) if fp.exists() else {}
 
+    # The trainer writes the branch objective into each branch's config.json.
+    # Older RKL runs have no "loss" field, so default to rkl.
+    run_cfg = {}
+    cfg_path = work / "branches" / args.branches[0] / "config.json"
+    if cfg_path.exists():
+        run_cfg = json.loads(cfg_path.read_text())
+    train_loss = run_cfg.get("loss", "rkl")
+    fkl_weight = float(run_cfg.get("fkl_weight", 1.0))
+    if train_loss == "rkl":
+        loss_label = "RKL"
+    elif train_loss == "fkl":
+        loss_label = "FKL"
+    elif train_loss == "rkl_fkl":
+        loss_label = f"RKL + {fkl_weight:g}×FKL"
+    else:
+        loss_label = str(train_loss)
+
     # ---- endpoint per-position arrays -----------------------------------
     labels_by_set = {}
     for s, jsonl in set_paths.items():
@@ -247,6 +264,8 @@ def main():
 
     analysis = {
         "branches": args.branches,
+        "train_loss": train_loss,
+        "fkl_weight": fkl_weight,
         "curves": curves,
         "final": final,
         "endpoint": {
@@ -265,44 +284,51 @@ def main():
 
     # ---- markdown --------------------------------------------------------
     lines = []
-    lines.append("# 轨迹刷新三分支实验：结果摘要\n")
+    lines.append(f"# 轨迹刷新三分支实验：结果摘要（{loss_label} 分支）\n")
     lines.append("A = 继续原冻结 base 轨迹；B = base 在同一批题重采样；"
                  "C = 分支点学生在同一批题重采样。\n")
     lines.append("所有分支从同一 checkpoint + optimizer state 出发，"
-                 "RKL、token 归一化与训练 token 预算相同。\n")
+                 f"训练 loss = {loss_label}，token 归一化与训练 token 预算相同。\n")
 
     order = [s for s in ["train", "student"] if s in set_names]
     order += [s for s in set_names if s not in order]
-    lines.append("\n## 分支终点\n")
-    lines.append("| branch | steps | tokens | " +
-                 " | ".join(f"{s}-prefix RKL" for s in order) + " |\n")
-    lines.append("|---|---:|---:|" + "---:|" * len(order) + "\n")
-    for b in args.branches:
-        f = final.get(b, {})
-        vals = []
-        for s in order:
-            ep = endpoint.get(s, {}).get(b)
-            vals.append(f"{ep['start_rkl']:.4f} → {ep['end_rkl']:.4f} "
-                        f"(Δ {ep['delta_rkl']:+.4f})" if ep else "—")
-        lines.append(f"| {b} | {f.get('steps_run', '—')} | "
-                     f"{f.get('tokens_seen', '—')} | " +
-                     " | ".join(vals) + " |\n")
-
-    lines.append("\n## 每条前缀集上的 KL 曲线（tokens → mean RKL）\n")
-    for s in set_names:
-        lines.append(f"\n### {s}\n")
+    for metric in ("rkl", "fkl"):
+        mname = metric.upper()
+        lines.append(f"\n## 分支终点（{mname}）\n")
+        lines.append("| branch | steps | tokens | " +
+                     " | ".join(f"{s}-prefix {mname}" for s in order) + " |\n")
+        lines.append("|---|---:|---:|" + "---:|" * len(order) + "\n")
         for b in args.branches:
-            cur = curves[b].get(s) or []
-            pts = ", ".join(f"{c['tokens_seen']}:{c['rkl']:.4f}" for c in cur)
-            lines.append(f"- {b}: {pts}\n")
+            f = final.get(b, {})
+            vals = []
+            for s in order:
+                ep = endpoint.get(s, {}).get(b)
+                vals.append(f"{ep[f'start_{metric}']:.4f} → "
+                            f"{ep[f'end_{metric}']:.4f} "
+                            f"(Δ {ep[f'delta_{metric}']:+.4f})" if ep else "—")
+            lines.append(f"| {b} | {f.get('steps_run', '—')} | "
+                         f"{f.get('tokens_seen', '—')} | " +
+                         " | ".join(vals) + " |\n")
+
+    for metric in ("rkl", "fkl"):
+        mname = metric.upper()
+        lines.append(f"\n## 每条前缀集上的 KL 曲线（tokens → mean {mname}）\n")
+        for s in set_names:
+            lines.append(f"\n### {s}\n")
+            for b in args.branches:
+                cur = curves[b].get(s) or []
+                pts = ", ".join(f"{c['tokens_seen']}:{c[metric]:.4f}"
+                                for c in cur)
+                lines.append(f"- {b}: {pts}\n")
 
     lines.append("\n## 终点配对差（question-clustered bootstrap 95% CI）\n")
+    lines.append("每行的差值是 row 名里前一个分支减后一个分支。\n")
     for s in set_names:
         lines.append(f"\n### {s}\n")
         if not contrasts.get(s):
             lines.append("（缺少 per-position 数组）\n")
             continue
-        lines.append("| contrast | ΔRKL (A−B) | ΔFKL |\n|---|---:|---:|\n")
+        lines.append("| contrast | ΔRKL | ΔFKL |\n|---|---:|---:|\n")
         for name, c in contrasts[s].items():
             lines.append(f"| {name} | {c['rkl']['diff']:+.4f} "
                          f"[{c['rkl']['ci95'][0]:+.4f}, "
@@ -322,13 +348,28 @@ def main():
                      f"{_fmt(a.get('majority_acc'))} |\n")
 
     lines.append("\n## 判读\n")
+    lines.append(f"- 本轮分支训练 loss = {loss_label}；下面的“KL”优先看被训练的方向，"
+                 "另一个方向作为覆盖/尖锐度的诊断。\n")
     lines.append("- 若 A 的 student-prefix KL 在训练中停滞，而 B/C 继续下降，"
                  "说明旧轨迹的监督到分支点后不再覆盖学生当前状态。\n")
     lines.append("- 若 B ≈ C 且都优于 A，刷新收益主要来自新的轨迹样本，"
                  "而不是 on-policy 本身；下一步应扩大离线 base 轨迹池。\n")
     lines.append("- 若 C 稳定优于 B，才说明当前学生到了值得重新请教师打分的状态。\n")
-    lines.append("- 单首 token 之外的完整轨迹训练成本较高；本报告只覆盖一轮 "
-                 "RKL，未混合 FKL。\n")
+    if train_loss == "fkl":
+        lines.append("- FKL 是 mass-covering：预期 FKL 下降时 RKL 不一定同向；"
+                     "若 C 的 FKL 最低但 RKL 上升，说明 on-policy 数据让分布铺得更开。\n")
+    elif train_loss == "rkl_fkl":
+        lines.append(f"- RKL+FKL 混合（FKL 权重 {fkl_weight:g}）：同时看两个方向，"
+                     "避免只看单一 KL 的 mode-seeking 或过平滑。\n")
+    if train_loss == "rkl":
+        last = "本报告只覆盖一轮 RKL，未混合 FKL。"
+    elif train_loss == "fkl":
+        last = "本报告只覆盖一轮 FKL，未混合 RKL。"
+    elif train_loss == "rkl_fkl":
+        last = f"本报告只覆盖一轮 RKL+{fkl_weight:g}×FKL，未扫描其他混合比例。"
+    else:
+        last = f"本报告只覆盖一轮 {loss_label}。"
+    lines.append("- 单首 token 之外的完整轨迹训练成本较高；" + last + "\n")
 
     (out / "REPORT_zh.md").write_text("".join(lines))
     print(json.dumps({k: v for k, v in analysis.items()

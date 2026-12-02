@@ -1,7 +1,8 @@
 # 轨迹刷新三分支实验：Colab 执行单
 
 设计：从同一个中期 checkpoint（模型 + AdamW 优化器状态）分叉，三条分支在
-相同训练题目、loss（全位置 RKL）、token 归一化和训练 token 预算下各训一小段：
+相同训练题目、loss（默认全位置 RKL；`LOSS=fkl` 换成 FKL）、token 归一化和
+训练 token 预算下各训一小段：
 
 | 分支 | 这一段用什么轨迹 | 回答的问题 |
 |---|---|---|
@@ -307,7 +308,7 @@ bash scripts/colab/run_branch_refresh.sh
 表里每个分支给出：
 
 - 训练步数 / 已训练 token / 终点
-- `train` 与 `student` 前缀上的 KL 曲线（tokens → mean RKL）
+- `train` 与 `student` 前缀上的 KL 曲线（tokens → mean RKL 和 mean FKL）
 - 终点 A−B / A−C / B−C 的配对差（question-clustered bootstrap 95% CI）
 - 留出题 sample acc / question acc / pass@k / maj@k
 
@@ -336,6 +337,49 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
+## Cell 11 — 用 FKL 重跑三条分支（同一 trunk/pool，控制变量）
+
+只把**分支**的训练 loss 从 RKL 换成 FKL；trunk 仍用 `TRUNK_LOSS=rkl`，
+B/C 的轨迹池和 `student` 评估前缀都复用上一轮。这样和 RKL 结果的唯一区别
+就是分支目标函数。FKL 是 mass-covering 方向，主要看 FKL 曲线；RKL 作为
+覆盖/尖锐度的诊断。
+
+如果上一轮 Colab runtime 还活着、`/content/branch_refresh_work/trunk/step_0100/optimizer.pt`
+还在，只跑分支 + 正确率 + 汇总：
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+export LOSS=fkl
+export RUN_SUFFIX=_fkl
+export STAGES="heldout_prefix branch_A branch_B branch_C accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+如果换到了新 runtime、上一轮的 trunk/pool 已经没了，先把 trunk 和池子重建
+（这些 stage 与 RKL 轮完全相同；`trunk` 的 loss 保持 `TRUNK_LOSS=rkl`）：
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+export LOSS=fkl
+export RUN_SUFFIX=_fkl
+export STAGES="prep trunk pool_base pool_student heldout_prefix branch_A branch_B branch_C accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+产物在 `/content/branch_refresh_work/runs/step0100_fkl/`，小结果同步到
+`MyDrive/outputs/branch_refresh_20261201/results/step0100_fkl/`。报告会同时
+给出 RKL/FKL 曲线和两组终点表，并标注 `训练 loss = FKL`。
+
+可选：混合方向用 `LOSS=rkl_fkl FKL_WEIGHT=1.0 RUN_SUFFIX=_rklfkl`，其余同上。
+不建议为了这一轮改 `TRUNK_LOSS=fkl`：那会改变分叉点，也会让 C 池需要重采，
+失去与 RKL 轮的受控对比。
+
+---
+
 ## 常用覆盖
 
 | 变量 | 默认 | 作用 |
@@ -346,6 +390,10 @@ bash scripts/colab/run_branch_refresh.sh
 | `BRANCH_STEP` | 100 | 从哪个 trunk step 分叉 |
 | `BRANCH_STEPS` | 50 | 分支 token 预算 = 50 × A 池一个 pass |
 | `BRANCH_TOKENS` | 自动 | 直接指定 token 预算 |
+| `LOSS` | `rkl` | 分支训练 loss：`rkl` / `fkl` / `rkl_fkl` |
+| `FKL_WEIGHT` | 1.0 | `LOSS=rkl_fkl` 时的 FKL 权重 |
+| `TRUNK_LOSS` | `rkl` | trunk 训练 loss（受控对比时保持 rkl） |
+| `RUN_SUFFIX` | 空 | 输出目录后缀，如 `_fkl` → `runs/step0100_fkl` |
 | `LR` / `BS` / `SEED` | 3e-6 / 64 / 0 | trunk 与三条分支共用 |
 | `TOPK` | 128 | 教师缓存与 KL 估计的 top-K |
 | `POOL_SAMPLES` | 64 | B/C 每题生成多少条候选 |

@@ -7,8 +7,11 @@
 #   B  resample the *base* model on the same questions, freeze, then train
 #   C  resample the *current student* on the same questions, freeze, then train
 #
-# All branches use full-position RKL, token-mean normalisation, and the same
-# training-token budget.  Absorption is measured on frozen prefixes:
+# Branches use full-position RKL by default (LOSS=fkl switches the branch
+# objective to FKL; LOSS=rkl_fkl mixes the two), token-mean normalisation, and
+# the same training-token budget.  The trunk is always trained with TRUNK_LOSS
+# (default RKL) so that changing LOSS only changes the branch objective.
+# Absorption is measured on frozen prefixes:
 #
 #   train    the 64 original base trajectories (selected_64)
 #   student  held-out-question rollouts sampled once from the branch checkpoint
@@ -27,6 +30,10 @@
 #   BRANCH_STEP=100          trunk step to fork from
 #   BRANCH_STEPS=50          branch token budget = 50 * one pass over A pool
 #   TRUNK_TARGET_STEP=100    train the trunk up to this step
+#   LOSS=rkl                 branch loss: rkl | fkl | rkl_fkl
+#   FKL_WEIGHT=1.0           FKL weight when LOSS=rkl_fkl
+#   TRUNK_LOSS=rkl           trunk loss (keep rkl for the controlled comparison)
+#   RUN_SUFFIX=              output suffix, e.g. _fkl -> runs/step0100_fkl
 #   LR=3e-6                  same optimizer/lr in trunk and branches
 #   HELDOUT_PER_CLUSTER=2    held-out questions per query cluster
 #   HELDOUT_SAMPLES=8        free generations per held-out question
@@ -57,6 +64,10 @@ WORK_ROOT=${WORK_ROOT:-/content/branch_refresh_work}
 TRUNK_TARGET_STEP=${TRUNK_TARGET_STEP:-100}
 BRANCH_STEP=${BRANCH_STEP:-100}
 BRANCH_STEPS=${BRANCH_STEPS:-50}
+LOSS=${LOSS:-rkl}
+FKL_WEIGHT=${FKL_WEIGHT:-1.0}
+TRUNK_LOSS=${TRUNK_LOSS:-rkl}
+RUN_SUFFIX=${RUN_SUFFIX:-}
 LR=${LR:-3e-6}
 BS=${BS:-64}
 SEED=${SEED:-0}
@@ -79,8 +90,9 @@ SCORE=$REPO/scripts/analysis/score_branch_rollouts.py
 ANALYZE=$REPO/scripts/analysis/analyze_branch_refresh.py
 
 STEP_TAG=step$(printf '%04d' "$BRANCH_STEP")
+RUN_TAG=${STEP_TAG}${RUN_SUFFIX}
 TRUNK_DIR=$WORK_ROOT/trunk
-RUN_ROOT=${RUN_ROOT:-$WORK_ROOT/runs/$STEP_TAG}
+RUN_ROOT=${RUN_ROOT:-$WORK_ROOT/runs/$RUN_TAG}
 BRANCH_ROOT=$RUN_ROOT/branches
 POOL_B=$WORK_ROOT/pools/base_resampled
 POOL_C=$WORK_ROOT/pools/student_${STEP_TAG}
@@ -129,7 +141,7 @@ train_spec() {  # branch data selected
 }
 
 sync_results() {
-  local dst=$OUT_ROOT/results/$STEP_TAG
+  local dst=$OUT_ROOT/results/$RUN_TAG
   mkdir -p "$dst"
   cp -f "$RESULT"/analysis.json "$dst"/ 2>/dev/null || true
   cp -f "$RESULT"/REPORT_zh.md "$dst"/ 2>/dev/null || true
@@ -200,6 +212,7 @@ PY
         "$PY" -I "$TRAIN" \
           --data "$DATA" --selected "$SELECTED_TRAIN" \
           --resume-dir "$latest_dir" --teacher-path "$TEACHER" \
+          --loss "$TRUNK_LOSS" \
           --steps "$add" --lr "$LR" --batch-size "$BS" --seed "$SEED" \
           --save-at "$target" --save-optimizer --device "$DEVICE" \
           --out-dir "$TRUNK_DIR" > "$LOG/trunk_${latest_step}_${target}.log" 2>&1
@@ -208,6 +221,7 @@ PY
         "$PY" -I "$TRAIN" \
           --data "$DATA" --selected "$SELECTED_TRAIN" \
           --model-path "$BASE" --teacher-path "$TEACHER" \
+          --loss "$TRUNK_LOSS" \
           --steps "$target" --lr "$LR" --batch-size "$BS" --seed "$SEED" \
           --save-at "$target" --save-optimizer --device "$DEVICE" \
           --out-dir "$TRUNK_DIR" > "$LOG/trunk_0_${target}.log" 2>&1
@@ -298,14 +312,15 @@ PY
       "$PY" -I "$TRAIN" \
         --data "$bdata" --selected "$bsel" \
         --init-from "$ckpt" --require-optimizer --teacher-path "$TEACHER" \
+        --loss "$LOSS" --fkl-weight "$FKL_WEIGHT" \
         --token-budget "$BRANCH_TOKENS" --lr "$LR" --batch-size "$BS" \
         --seed "$SEED" --device "$DEVICE" --out-dir "$out" \
         --eval-prefix "train=$PREFIX/train_prefix.jsonl::$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
         --eval-prefix "student=$PREFIX/student_${tag}.jsonl::$PREFIX/student_${tag}_teacher_top${TOPK}.npz" \
         --eval-fracs "$EVAL_FRACS" \
-        > "$LOG/branch_${b}_${STEP_TAG}.log" 2>&1
+        > "$LOG/branch_${b}_${RUN_TAG}.log" 2>&1
       local rc=$?
-      [ "$rc" -eq 0 ] || { tail -60 "$LOG/branch_${b}_${STEP_TAG}.log"; die "branch $b failed rc=$rc"; }
+      [ "$rc" -eq 0 ] || { tail -60 "$LOG/branch_${b}_${RUN_TAG}.log"; die "branch $b failed rc=$rc"; }
       ;;
 
     accuracy)
@@ -322,11 +337,11 @@ PY
             --prompts "$PROMPTS" --parquet "$PARQUET" \
             --n-queries 0 --n-samples "$HELDOUT_SAMPLES" --seed "$SEED" \
             --out "$ACC/${b}_final_rollouts.jsonl" \
-            > "$LOG/acc_gen_${b}.log" 2>&1 \
-            || { tail -40 "$LOG/acc_gen_${b}.log"; die "accuracy generation $b failed"; }
+            > "$LOG/acc_gen_${RUN_TAG}_${b}.log" 2>&1 \
+            || { tail -40 "$LOG/acc_gen_${RUN_TAG}_${b}.log"; die "accuracy generation $b failed"; }
         fi
         "$PY" -I "$SCORE" --rollouts "$ACC/${b}_final_rollouts.jsonl" \
-          --out "$ACC/${b}_final.json" > "$LOG/acc_score_${b}.log" 2>&1 \
+          --out "$ACC/${b}_final.json" > "$LOG/acc_score_${RUN_TAG}_${b}.log" 2>&1 \
           || die "accuracy scoring $b failed"
       done
       ;;
@@ -338,8 +353,8 @@ PY
         --branches A B C \
         --set-jsonl "train=$PREFIX/train_prefix.jsonl" \
         --set-jsonl "student=$PREFIX/student_${tag}.jsonl" \
-        > "$LOG/analyze.log" 2>&1 \
-        || { tail -60 "$LOG/analyze.log"; die "analysis failed"; }
+        > "$LOG/analyze_${RUN_TAG}.log" 2>&1 \
+        || { tail -60 "$LOG/analyze_${RUN_TAG}.log"; die "analysis failed"; }
       ;;
 
     sync)
