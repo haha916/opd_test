@@ -414,6 +414,12 @@ bash scripts/colab/run_branch_refresh.sh
 `prefixes/student_step0100.jsonl` 仍需要 Cell 11 的 full pipeline（或单独
 `STAGES="prep heldout_prefix"`）先生成，分析才能按题聚类。
 
+如果旧 runtime 的 `runs/step0100/` 还在、但 Drive 上没有同步结果，可以
+不用 `restore_run`，直接写回旧 run root：
+`RUN_SUFFIX=`（空）、`BRANCHES="A B B2 C"`、
+`STAGES="pool_base2 branch_B2 accuracy analyze sync"`。这会用旧 A/B/C 的
+分支目录，并把包含 B2 的新报告写到 `runs/step0100/`（覆盖旧报告）。
+
 产物在 `/content/branch_refresh_work/runs/step0100_b2/`，小结果同步到
 `MyDrive/outputs/branch_refresh_20261201/results/step0100_b2/`。报告里出现
 B2 时会自动加一行说明；B2−B 反映 B 的抽样波动，B2−C 用于判断 on-policy
