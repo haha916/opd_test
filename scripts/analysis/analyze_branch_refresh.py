@@ -284,11 +284,17 @@ def main():
 
     # ---- markdown --------------------------------------------------------
     lines = []
-    lines.append(f"# 轨迹刷新三分支实验：结果摘要（{loss_label} 分支）\n")
+    lines.append(f"# 轨迹刷新多分支实验：结果摘要（{loss_label} 分支）\n")
     lines.append("A = 继续原冻结 base 轨迹；B = base 在同一批题重采样；"
                  "C = 分支点学生在同一批题重采样。\n")
+    if "B2" in args.branches:
+        lines.append("B2 = 第二轮独立 base 重采样（pool_base2，不同 seed），"
+                     "用于检验 B 抽样波动。\n")
     lines.append("所有分支从同一 checkpoint + optimizer state 出发，"
                  f"训练 loss = {loss_label}，token 归一化与训练 token 预算相同。\n")
+
+    base_branches = [b for b in args.branches if b not in ("A", "C")] or ["B"]
+    base_label = "/".join(base_branches)
 
     order = [s for s in ["train", "student"] if s in set_names]
     order += [s for s in set_names if s not in order]
@@ -350,11 +356,15 @@ def main():
     lines.append("\n## 判读\n")
     lines.append(f"- 本轮分支训练 loss = {loss_label}；下面的“KL”优先看被训练的方向，"
                  "另一个方向作为覆盖/尖锐度的诊断。\n")
-    lines.append("- 若 A 的 student-prefix KL 在训练中停滞，而 B/C 继续下降，"
+    lines.append("- 若 A 的 student-prefix KL 在训练中停滞，而 "
+                 f"{base_label}/C 继续下降，"
                  "说明旧轨迹的监督到分支点后不再覆盖学生当前状态。\n")
-    lines.append("- 若 B ≈ C 且都优于 A，刷新收益主要来自新的轨迹样本，"
+    lines.append(f"- 若 {base_label} ≈ C 且都优于 A，刷新收益主要来自新的轨迹样本，"
                  "而不是 on-policy 本身；下一步应扩大离线 base 轨迹池。\n")
-    lines.append("- 若 C 稳定优于 B，才说明当前学生到了值得重新请教师打分的状态。\n")
+    lines.append(f"- 若 C 稳定优于 {base_label}，才说明当前学生到了值得重新请教师打分的状态。\n")
+    if "B2" in args.branches:
+        lines.append("- B2 是新的 base draw：B2−B 反映 B 的抽样波动，"
+                     "B2−C 用于判断 on-policy 优势是否稳健。\n")
     if train_loss == "fkl":
         lines.append("- FKL 是 mass-covering：预期 FKL 下降时 RKL 不一定同向；"
                      "若 C 的 FKL 最低但 RKL 上升，说明 on-policy 数据让分布铺得更开。\n")

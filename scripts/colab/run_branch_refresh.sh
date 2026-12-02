@@ -3,9 +3,10 @@
 #
 # Fork three branches from one mid-training checkpoint (model + AdamW state):
 #
-#   A  continue the original frozen base trajectories
-#   B  resample the *base* model on the same questions, freeze, then train
-#   C  resample the *current student* on the same questions, freeze, then train
+#   A   continue the original frozen base trajectories
+#   B   resample the *base* model on the same questions, freeze, then train
+#   B2  a second independent base resample (pool_base2), for B-draw robustness
+#   C   resample the *current student* on the same questions, freeze, then train
 #
 # Branches use full-position RKL by default (LOSS=fkl switches the branch
 # objective to FKL; LOSS=rkl_fkl mixes the two), token-mean normalisation, and
@@ -34,6 +35,10 @@
 #   FKL_WEIGHT=1.0           FKL weight when LOSS=rkl_fkl
 #   TRUNK_LOSS=rkl           trunk loss (keep rkl for the controlled comparison)
 #   RUN_SUFFIX=              output suffix, e.g. _fkl -> runs/step0100_fkl
+#   BRANCHES="A B C"         branches to train/score/analyze; use "A B2 C" for
+#                            the new-B replication (STAGES must match)
+#   POOL2_SAMPLES=64         base resample size for B2 (per query)
+#   POOL2_SEED=1             vLLM seed for the second base resample
 #   LR=3e-6                  same optimizer/lr in trunk and branches
 #   HELDOUT_PER_CLUSTER=2    held-out questions per query cluster
 #   HELDOUT_SAMPLES=8        free generations per held-out question
@@ -73,12 +78,15 @@ BS=${BS:-64}
 SEED=${SEED:-0}
 TOPK=${TOPK:-128}
 POOL_SAMPLES=${POOL_SAMPLES:-64}
+POOL2_SAMPLES=${POOL2_SAMPLES:-64}
+POOL2_SEED=${POOL2_SEED:-1}
 HELDOUT_PER_CLUSTER=${HELDOUT_PER_CLUSTER:-2}
 HELDOUT_SAMPLES=${HELDOUT_SAMPLES:-8}
 EVAL_FRACS=${EVAL_FRACS:-0,0.2,0.4,0.6,0.8,1.0}
 BRANCH_TOKENS=${BRANCH_TOKENS:-}
 DEVICE=${DEVICE:-cuda}
 
+BRANCHES=${BRANCHES:-A B C}
 STAGES=${STAGES:-"prep trunk pool_base pool_student heldout_prefix branch_A branch_B branch_C accuracy analyze sync"}
 
 TRAIN=$REPO/scripts/analysis/train_fixed_pool_branch_rkl.py
@@ -95,6 +103,7 @@ TRUNK_DIR=$WORK_ROOT/trunk
 RUN_ROOT=${RUN_ROOT:-$WORK_ROOT/runs/$RUN_TAG}
 BRANCH_ROOT=$RUN_ROOT/branches
 POOL_B=$WORK_ROOT/pools/base_resampled
+POOL_B2=$WORK_ROOT/pools/base_resampled2
 POOL_C=$WORK_ROOT/pools/student_${STEP_TAG}
 PREFIX=$WORK_ROOT/prefixes
 HELD=$WORK_ROOT/heldout
@@ -135,6 +144,7 @@ train_spec() {  # branch data selected
   case "$1" in
     A) echo "$DATA $SELECTED_TRAIN" ;;
     B) echo "$POOL_B/teacher_logp.jsonl $POOL_B/state_diversity/selected_64.json" ;;
+    B2) echo "$POOL_B2/teacher_logp.jsonl $POOL_B2/state_diversity/selected_64.json" ;;
     C) echo "$POOL_C/teacher_logp.jsonl $POOL_C/state_diversity/selected_64.json" ;;
     *) die "unknown branch $1" ;;
   esac
@@ -148,7 +158,7 @@ sync_results() {
   cp -f "$PREFIX"/seed.json "$dst"/ 2>/dev/null || true
   cp -f "$HELD"/heldout_queries.json "$dst"/ 2>/dev/null || true
   cp -r "$ACC" "$dst"/ 2>/dev/null || true
-  for b in A B C; do
+  for b in $BRANCHES; do
     local bd=$BRANCH_ROOT/$b
     [ -d "$bd" ] || continue
     mkdir -p "$dst/branch_$b"
@@ -186,6 +196,48 @@ toks = sum(min(len(rows[i]["response_ids"]), 7168) for i in sel)
 json.dump({"tokens_per_pass": toks, "branch_token_budget": int(budget),
            "selected": sel, "data": data}, open(out, "w"), indent=2)
 PY
+      ;;
+
+    restore_run)
+      # Restore the small per-branch results of an earlier run from OUT_ROOT
+      # (Drive), so a new branch (e.g. B2) can be compared with the old A/B/C
+      # without retraining them.  Large checkpoints are not needed for the
+      # analysis; accuracy rollouts are restored too.
+      local src=$OUT_ROOT/results/$STEP_TAG
+      [ -d "$src" ] || die "no synced results to restore: $src"
+      if [ -f "$BRANCH_ROOT/A/final.json" ] \
+         && [ -f "$BRANCH_ROOT/B/final.json" ] \
+         && [ -f "$BRANCH_ROOT/C/final.json" ]; then
+        say "run root already has A/B/C; skip restore"
+        return 0
+      fi
+      for b in A B C; do
+        [ -d "$src/branch_$b" ] || { say "missing $src/branch_$b; skip"; continue; }
+        mkdir -p "$BRANCH_ROOT/$b"
+        cp -f "$src/branch_$b"/config.json \
+              "$src/branch_$b"/eval_metrics.jsonl \
+              "$src/branch_$b"/final.json "$BRANCH_ROOT/$b"/ 2>/dev/null || true
+        [ -d "$src/branch_$b/eval" ] \
+          && cp -r "$src/branch_$b/eval" "$BRANCH_ROOT/$b"/ 2>/dev/null || true
+        "$PY" - "$BRANCH_ROOT/$b/eval_metrics.jsonl" "$BRANCH_ROOT/$b/eval" <<'PY'
+import json, pathlib, sys
+metrics, evald = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+if metrics.exists():
+    rows = []
+    for line in metrics.read_text().splitlines():
+        r = json.loads(line)
+        if r.get("npz"):
+            r["npz"] = str(evald / pathlib.Path(r["npz"]).name)
+        rows.append(r)
+    metrics.write_text("".join(json.dumps(r) + "\n" for r in rows))
+PY
+      done
+      if [ -d "$src/accuracy" ]; then
+        mkdir -p "$ACC"
+        cp -r "$src/accuracy/." "$ACC"/ 2>/dev/null || true
+      fi
+      cp -f "$src/heldout_queries.json" "$HELD/" 2>/dev/null || true
+      say "restored A/B/C small results from $src"
       ;;
 
     trunk)
@@ -248,6 +300,22 @@ PY
         || { tail -40 "$LOG/pool_base_select.log"; die "pool_base selection failed"; }
       ;;
 
+    pool_base2)
+      if [ -f "$POOL_B2/state_diversity/selected_64.json" ]; then
+        say "second base resampled pool exists; skip"
+        return 0
+      fi
+      "$PY" -I "$COLLECT" \
+        --model-path "$BASE" --teacher-path "$TEACHER" \
+        --queries "$QUERIES" --prompts "$PROMPTS" \
+        --parquet "$PARQUET" --n-samples "$POOL2_SAMPLES" --seed "$POOL2_SEED" \
+        --out-dir "$POOL_B2" > "$LOG/pool_base2.log" 2>&1 \
+        || { tail -40 "$LOG/pool_base2.log"; die "pool_base2 collection failed"; }
+      "$PY" -I "$SELECT_DIVERSE" --states "$POOL_B2/teacher_states.npz" \
+        --out-dir "$POOL_B2/state_diversity" > "$LOG/pool_base2_select.log" 2>&1 \
+        || { tail -40 "$LOG/pool_base2_select.log"; die "pool_base2 selection failed"; }
+      ;;
+
     pool_student)
       local ckpt=$TRUNK_DIR/step_$(printf '%04d' "$BRANCH_STEP")
       [ -f "$ckpt/config.json" ] || die "branch checkpoint missing: $ckpt"
@@ -291,7 +359,7 @@ PY
         || die "branchpoint scoring failed"
       ;;
 
-    branch_A|branch_B|branch_C)
+    branch_A|branch_B|branch_B2|branch_C)
       local b=${stage#branch_}
       local out=$BRANCH_ROOT/$b
       if [ -f "$out/final.json" ]; then
@@ -325,13 +393,13 @@ PY
 
     accuracy)
       local tag=step$(printf '%04d' "$BRANCH_STEP")
-      for b in A B C; do
+      for b in $BRANCHES; do
         local bd=$BRANCH_ROOT/$b
         [ -f "$bd/final.json" ] || { say "branch $b not finished; skip accuracy"; continue; }
-        local fckpt
-        fckpt=$("$PY" -c "import json;print(json.load(open('$bd/final.json'))['checkpoint'])")
-        [ -f "$fckpt/config.json" ] || die "final checkpoint missing for $b: $fckpt"
         if [ ! -s "$ACC/${b}_final_rollouts.jsonl" ]; then
+          local fckpt
+          fckpt=$("$PY" -c "import json;print(json.load(open('$bd/final.json'))['checkpoint'])")
+          [ -f "$fckpt/config.json" ] || die "final checkpoint missing for $b: $fckpt"
           "$PY" -I "$GEN" \
             --model-path "$fckpt" --queries "$HELD/heldout_queries.json" \
             --prompts "$PROMPTS" --parquet "$PARQUET" \
@@ -350,7 +418,7 @@ PY
       local tag=step$(printf '%04d' "$BRANCH_STEP")
       "$PY" -I "$ANALYZE" \
         --work-root "$RUN_ROOT" --out-dir "$RESULT" \
-        --branches A B C \
+        --branches $BRANCHES \
         --set-jsonl "train=$PREFIX/train_prefix.jsonl" \
         --set-jsonl "student=$PREFIX/student_${tag}.jsonl" \
         > "$LOG/analyze_${RUN_TAG}.log" 2>&1 \

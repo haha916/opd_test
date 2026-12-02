@@ -380,6 +380,51 @@ bash scripts/colab/run_branch_refresh.sh
 
 ---
 
+## Cell 12 — 重新生成 B，重做 B（RKL，B2）
+
+这一轮新增 `pool_base2`：base Qwen3-1.7B 在同一 16 题上再独立采一轮
+（默认 16×64，`POOL2_SEED=1`），仍用教师最后一层隐状态的 8 个位置做
+PCA+KMeans 覆盖筛选，选 64 条。B2 就是这批新轨迹训练的分支，用来检验
+上一轮 B 的结果是不是 B 抽样波动。
+
+如果只想看 A/B2/C，用 `BRANCHES="A B2 C"`。想在同一份报告里直接比较旧 B
+和新 B2，就用 4 分支 A/B/B2/C。**A/B/C 不用重训**：`restore_run` 会从
+`OUT_ROOT/results/step0100/` 把上一轮同步的小结果（eval npz、final.json、
+accuracy）恢复到新 run root，然后只训练 B2。
+
+老 runtime 或新 runtime 都可以用同一条命令；新 runtime 需要先跑完 Cell 11
+的 full pipeline，拿到 trunk/prefixes：
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+git pull --ff-only
+export LOSS=rkl
+export RUN_SUFFIX=_b2
+export BRANCHES="A B B2 C"
+export STAGES="restore_run pool_base2 branch_B2 accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+如果上一轮的 `results/step0100/` 没在 Drive（例如当时没开同步），
+`restore_run` 会报找不到；这时把 `OUT_ROOT` 指到本地已有的结果目录，
+或者退回重训 A/B/C（`STAGES` 里加 `branch_A branch_B branch_C`）。
+`restore_run` 只恢复分支小结果；`prefixes/train_prefix.jsonl` 和
+`prefixes/student_step0100.jsonl` 仍需要 Cell 11 的 full pipeline（或单独
+`STAGES="prep heldout_prefix"`）先生成，分析才能按题聚类。
+
+产物在 `/content/branch_refresh_work/runs/step0100_b2/`，小结果同步到
+`MyDrive/outputs/branch_refresh_20261201/results/step0100_b2/`。报告里出现
+B2 时会自动加一行说明；B2−B 反映 B 的抽样波动，B2−C 用于判断 on-policy
+优势是否稳健。
+
+如果下一轮要做长度匹配的 B/C 对照，建议这次就把 B2 池采大一点：
+`POOL2_SAMPLES=128`（16×128=2048 条候选），这样下一轮有更多长轨迹可选；
+默认 64 与上一轮 B 完全同协议，适合做纯复现。
+
+---
+
 ## 常用覆盖
 
 | 变量 | 默认 | 作用 |
@@ -394,7 +439,10 @@ bash scripts/colab/run_branch_refresh.sh
 | `FKL_WEIGHT` | 1.0 | `LOSS=rkl_fkl` 时的 FKL 权重 |
 | `TRUNK_LOSS` | `rkl` | trunk 训练 loss（受控对比时保持 rkl） |
 | `RUN_SUFFIX` | 空 | 输出目录后缀，如 `_fkl` → `runs/step0100_fkl` |
-| `LR` / `BS` / `SEED` | 3e-6 / 64 / 0 | trunk 与三条分支共用 |
+| `BRANCHES` | `A B C` | 训练/评分/分析哪些分支；B2 用 `A B2 C` 或 `A B B2 C` |
+| `POOL2_SAMPLES` | 64 | B2 重采样每题多少条候选（配长度匹配可设 128） |
+| `POOL2_SEED` | 1 | B2 重采样的 vLLM seed |
+| `LR` / `BS` / `SEED` | 3e-6 / 64 / 0 | trunk 与各分支共用 |
 | `TOPK` | 128 | 教师缓存与 KL 估计的 top-K |
 | `POOL_SAMPLES` | 64 | B/C 每题生成多少条候选 |
 | `HELDOUT_PER_CLUSTER` | 2 | 留出题数（×16 簇） |
@@ -408,8 +456,10 @@ bash scripts/colab/run_branch_refresh.sh
   分叉点与 A 的精确延续。
 - **为什么用 token 预算**：A 池每个完整 pass 是 86,803 个 response token；
   B/C 池总长度不同，按 token 而不是步数对齐，保证三条分支消耗相同监督量。
-- **loss**：全词表 RKL，按 step 内 response token 数取均值；FKL 只记录不反传。
+- **loss**：默认全词表 RKL；`LOSS=fkl` 训练 FKL，`LOSS=rkl_fkl` 训练
+  RKL + `FKL_WEIGHT`×FKL；都按 step 内 response token 数取均值。另一个方向
+  仍记录在日志/评估里，作为覆盖/尖锐度诊断。
 - **KL 估计**：教师 top-128 + 学生 top-128 的并集，尾部使用均匀 floor；
   实测教师/学生在 top-60 上的覆盖已 >0.99，top-128 误差可忽略。
-- **单轮限制**：只做 RKL，不混合 FKL；留出题只有 16 个簇，正确率的
+- **单轮限制**：每轮只训练一种 loss 配置；留出题只有 16 个簇，正确率的
   question-clustered CI 会较宽。
