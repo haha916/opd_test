@@ -43,6 +43,9 @@ def main():
                         "/content/data/grpo_processed/train_opd_5120.parquet")
     p.add_argument("--model-path", default=BASE,
                    help="rollout model (default: base student)")
+    p.add_argument("--teacher-path", default=TEACHER,
+                   help="teacher model for logp/state collection "
+                        "(on Colab pass /content/models/Qwen3-4B-Instruct-2507)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n-samples", type=int, default=64)
     p.add_argument("--max-tokens", type=int, default=7168)
@@ -128,9 +131,9 @@ def main():
 
     from transformers import AutoModelForCausalLM
 
-    log("loading teacher")
+    log(f"loading teacher {args.teacher_path}")
     teacher = AutoModelForCausalLM.from_pretrained(
-        TEACHER, torch_dtype=torch.bfloat16, device_map={"": 0},
+        args.teacher_path, torch_dtype=torch.bfloat16, device_map={"": 0},
         attn_implementation="flash_attention_2",
     ).eval()
 

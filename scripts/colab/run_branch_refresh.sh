@@ -224,7 +224,8 @@ PY
         return 0
       fi
       "$PY" -I "$COLLECT" \
-        --model-path "$BASE" --queries "$QUERIES" --prompts "$PROMPTS" \
+        --model-path "$BASE" --teacher-path "$TEACHER" \
+        --queries "$QUERIES" --prompts "$PROMPTS" \
         --parquet "$PARQUET" --n-samples "$POOL_SAMPLES" --seed "$SEED" \
         --out-dir "$POOL_B" > "$LOG/pool_base.log" 2>&1 \
         || { tail -40 "$LOG/pool_base.log"; die "pool_base collection failed"; }
@@ -241,7 +242,8 @@ PY
         return 0
       fi
       "$PY" -I "$COLLECT" \
-        --model-path "$ckpt" --queries "$QUERIES" --prompts "$PROMPTS" \
+        --model-path "$ckpt" --teacher-path "$TEACHER" \
+        --queries "$QUERIES" --prompts "$PROMPTS" \
         --parquet "$PARQUET" --n-samples "$POOL_SAMPLES" --seed "$SEED" \
         --out-dir "$POOL_C" > "$LOG/pool_student.log" 2>&1 \
         || { tail -40 "$LOG/pool_student.log"; die "pool_student collection failed"; }
