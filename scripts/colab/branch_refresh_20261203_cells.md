@@ -48,7 +48,7 @@ B/B2 池时）：A 60、B 约 66、B2 约 57、C 取决于 `step_0060` 的 C 池
 
 - GPU 显存 ≥24 GB；A100 40 GB 最稳（teacher 4B + student 1.7B + AdamW
   状态约 18 GB，另加激活）。
-- 预计 5–7 小时；trunk 的 `optimizer.pt` 约 7 GB，默认在 Colab 本地
+- 预计 6–8 小时；trunk 的 `optimizer.pt` 约 7 GB，默认在 Colab 本地
   `/content/branch_refresh_work`，**中途不要重启 runtime**。
 - 如果想复用 100 步那轮的 B/B2 池，使用同一个还活着的旧 runtime；新
   runtime 会按原 seed 重采，池子不会逐条相同（见文末说明）。
