@@ -387,13 +387,12 @@ bash scripts/colab/run_branch_refresh.sh
 PCA+KMeans 覆盖筛选，选 64 条。B2 就是这批新轨迹训练的分支，用来检验
 上一轮 B 的结果是不是 B 抽样波动。
 
-如果只想看 A/B2/C，用 `BRANCHES="A B2 C"`。想在同一份报告里直接比较旧 B
-和新 B2，就用 4 分支 A/B/B2/C。**A/B/C 不用重训**：`restore_run` 会从
-`OUT_ROOT/results/step0100/` 把上一轮同步的小结果（eval npz、final.json、
-accuracy）恢复到新 run root，然后只训练 B2。
+如果只想看 A/B2/C，用 `BRANCHES="A B2 C"`；想在同一份报告里直接比较旧 B
+和新 B2，就用 4 分支 A/B/B2/C。
 
-老 runtime 或新 runtime 都可以用同一条命令；新 runtime 需要先跑完 Cell 11
-的 full pipeline，拿到 trunk/prefixes：
+### 老 runtime（trunk/pools/prefixes 都在）
+
+直接把 B2 加进旧 run root，复用旧 A/B/C 和同一批冻结前缀：
 
 ```bash
 %%bash
@@ -401,33 +400,144 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 git pull --ff-only
 export LOSS=rkl
-export RUN_SUFFIX=_b2
+export RUN_SUFFIX=
 export BRANCHES="A B B2 C"
-export STAGES="restore_run pool_base2 branch_B2 accuracy analyze sync"
+export STAGES="pool_base2 branch_B2 accuracy analyze sync"
 bash scripts/colab/run_branch_refresh.sh
 ```
 
-如果上一轮的 `results/step0100/` 没在 Drive（例如当时没开同步），
-`restore_run` 会报找不到；这时把 `OUT_ROOT` 指到本地已有的结果目录，
-或者退回重训 A/B/C（`STAGES` 里加 `branch_A branch_B branch_C`）。
-`restore_run` 只恢复分支小结果；`prefixes/train_prefix.jsonl` 和
-`prefixes/student_step0100.jsonl` 仍需要 Cell 11 的 full pipeline（或单独
-`STAGES="prep heldout_prefix"`）先生成，分析才能按题聚类。
+这会在 `runs/step0100/` 里加 `branches/B2`，并把报告写成 A/B/B2/C。
+旧 A/B/C 的 eval npz 和 B2 用的是同一批 `prefixes/student_step0100.jsonl`，
+配对分析有效。旧报告会被覆盖；想保留一份就设 `RUN_SUFFIX=_b2` 并加上
+`restore_run`（旧 runtime 的 prefixes/cache 还在，恢复是有效的）。
 
-如果旧 runtime 的 `runs/step0100/` 还在、但 Drive 上没有同步结果，可以
-不用 `restore_run`，直接写回旧 run root：
-`RUN_SUFFIX=`（空）、`BRANCHES="A B B2 C"`、
-`STAGES="pool_base2 branch_B2 accuracy analyze sync"`。这会用旧 A/B/C 的
-分支目录，并把包含 B2 的新报告写到 `runs/step0100/`（覆盖旧报告）。
+### 新 runtime（必须先有同一 trunk/prefixes）
 
-产物在 `/content/branch_refresh_work/runs/step0100_b2/`，小结果同步到
-`MyDrive/outputs/branch_refresh_20261201/results/step0100_b2/`。报告里出现
-B2 时会自动加一行说明；B2−B 反映 B 的抽样波动，B2−C 用于判断 on-policy
-优势是否稳健。
+**不要**在新 runtime 上把旧 eval npz 和新 trunk 重采的 `student_step0100`
+混用：`restore_run` 只恢复分支小结果，恢复不了旧 trunk 的
+`prefixes/student_step0100.jsonl` 和教师 cache；旧 eval npz 是按旧前缀算的，
+换成新前缀后配对分析会失效。
+
+正确做法：先跑完 Cell 11 的 full pipeline（生成新 trunk、旧 B/C 池、
+留出前缀和 FKL 分支），然后在**同一个 trunk/prefixes** 上把 RKL 的
+A/B/B2/C 都重训一遍：
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+export LOSS=rkl
+export RUN_SUFFIX=_rkl_b2
+export BRANCHES="A B B2 C"
+export STAGES="pool_base2 branch_A branch_B branch_B2 branch_C accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+这样 FKL A/B/C（Cell 11）和 RKL A/B/B2/C（这一格）来自同一个新 trunk 和
+同一批冻结前缀，B2−B、B2−C 以及 RKL/FKL 对比都是有效的。代价是 A/C 的
+RKL 分支也要重训（约多 50 分钟），但这是新 runtime 上唯一干净的比较方式。
+
+产物：
+
+- 老 runtime：`runs/step0100/`，同步到 `results/step0100/`（A/B/B2/C）。
+- 新 runtime：`runs/step0100_rkl_b2/`，同步到 `results/step0100_rkl_b2/`
+  （A/B/B2/C）；FKL 在 `results/step0100_fkl/`。
+
+报告里出现 B2 时会自动加一行说明；B2−B 反映 B 的抽样波动，B2−C 用于判断
+on-policy 优势是否稳健。
 
 如果下一轮要做长度匹配的 B/C 对照，建议这次就把 B2 池采大一点：
 `POOL2_SAMPLES=128`（16×128=2048 条候选），这样下一轮有更多长轨迹可选；
 默认 64 与上一轮 B 完全同协议，适合做纯复现。
+
+---
+
+## Cell 13 — 60 步分叉点 + 60 pass 分支预算（RKL + FKL 两臂）
+
+把分叉点从 step 100 提前到 step 60，分支 token 预算从 50 pass 加到 60 pass
+（60 × 86,803 = **5,208,180 token**）。两臂共用同一个 `step_0060` trunk、
+同一批 A/B/B2 池（老 runtime 已有则复用）和同一套 `student_step0060` 留出
+前缀，只有分支 loss 不同。
+
+### 13a — 共用准备（RKL/FKL 两臂都先跑这一格）
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+git pull --ff-only
+export TRUNK_TARGET_STEP=60
+export BRANCH_STEP=60
+export BRANCH_STEPS=60
+export STAGES="prep trunk pool_base pool_base2 pool_student heldout_prefix"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+产物：
+
+- trunk：`/content/branch_refresh_work/trunk/step_0060`（含 `optimizer.pt`）
+- C 池：`pools/student_step0060/`
+- 留出生成：`heldout/step0060_rollouts.jsonl`
+- 留出前缀 + 教师缓存：`prefixes/student_step0060.jsonl`、
+  `prefixes/student_step0060_teacher_top128.npz`
+- branchpoint 评分：`runs/step0060/accuracy/branchpoint.json`
+
+老 runtime 如果已有 `pools/base_resampled` / `pools/base_resampled2`，这两个
+stage 会跳过，B/B2 与 100 步那两轮用**同一批 base 轨迹**；新 runtime 会按
+原 seed 重采。
+
+### 13b — RKL 臂（A/B/B2/C）
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+export TRUNK_TARGET_STEP=60
+export BRANCH_STEP=60
+export BRANCH_STEPS=60
+export LOSS=rkl
+export RUN_SUFFIX=
+export BRANCHES="A B B2 C"
+export STAGES="branch_A branch_B branch_B2 branch_C accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+产物在 `runs/step0060/`，同步到
+`MyDrive/outputs/branch_refresh_20261201/results/step0060/`。
+
+### 13c — FKL 臂（A/B/C）
+
+```bash
+%%bash
+set -uo pipefail
+cd /content/OPSD_OnPolicyDistillation
+export TRUNK_TARGET_STEP=60
+export BRANCH_STEP=60
+export BRANCH_STEPS=60
+export LOSS=fkl
+export RUN_SUFFIX=_fkl
+export BRANCHES="A B C"
+export STAGES="heldout_prefix branch_A branch_B branch_C accuracy analyze sync"
+bash scripts/colab/run_branch_refresh.sh
+```
+
+FKL 臂复用同一个 `step_0060` trunk 和同一批池/前缀，只把分支 loss 换成 FKL；
+`heldout_prefix` 会把同一批 `student_step0060` 前缀重新写一遍（内容相同），
+并把 branchpoint 评分写进 `runs/step0060_fkl/accuracy/`，这样 FKL 报告里
+也有 branchpoint 对照。产物在 `runs/step0060_fkl/`，同步到
+`.../results/step0060_fkl/`。
+
+### 注意
+
+- 60 pass 是**等 token 预算**，不是等步数：A 60 步；复用 12-02 的池时
+  B 约 66、B2 约 57 步；C 的步数取决于 `step_0060` 下 C 池的长度（100 步时
+  同预算约 27 步）。
+- 与 100 步那两轮相比，这一轮同时改了分叉点和分支预算，所以 60 vs 100 的
+  差异不能单独归因于分叉点；但 RKL vs FKL 两臂之间仍是受控对照。
+- 老 runtime 的 `trunk/step_0100` 不会被覆盖：trunk stage 会从 base 重新训到
+  step 60（没有 step<60 的 checkpoint 可 resume），另存 `step_0060`。
+- 如果新 runtime 上重采了 B/B2 池，B/B2 与 100 步那两轮不是同一批轨迹；
+  B−B2 仍可估计 base 采样波动，但跨分叉点的 B 对比会多一层池抽样噪声。
 
 ---
 
