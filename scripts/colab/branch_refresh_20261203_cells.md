@@ -1,4 +1,4 @@
-# 轨迹刷新 · 60 步分叉点 + 60 pass 分支预算（fresh Colab runbook）
+# 轨迹刷新 · 60 步分叉点 + 90 pass 分支预算（fresh Colab runbook）
 
 日期：2026-12-03
 代码/数据：`haha916/opd_test` main（clone/pull 到包含本文件的最新 commit）
@@ -26,10 +26,11 @@ AdamW 优化器状态）、同一批 B/B2 池和同一套 `student_step0060` 留
 - **RKL 臂**：A / B / B2 / C
 - **FKL 臂**：A / B / C（复用同一 trunk、同一批池和前缀）
 
-分支 token 预算：**60 pass × 86,803 = 5,208,180 token**。pass 是 A 池 64 条
-轨迹完整过一遍；按 token 对齐而不是按步数对齐。预计步数（复用 12-02 的
-B/B2 池时）：A 60、B 约 66、B2 约 57、C 取决于 `step_0060` 的 C 池长度
-（步数会按预算向上取整）。
+分支 token 预算：**90 pass × 86,803 = 7,812,270 token**。pass 是 A 池 64 条
+轨迹完整过一遍；按 token 对齐而不是按步数对齐。60 步 trunk + 90 pass 分支
+合计 13,020,450 token，与 100 步 trunk + 50 pass 分支那轮的总训练 token
+相同。预计步数（复用 12-02 的 B/B2 池时）：A 90、B 约 98、B2 约 85、C 取决于
+`step_0060` 的 C 池长度，按 100 步时的池长约 40 步（步数会按预算向上取整）。
 
 测量：每条分支在 0/20/40/60/80/100% token 预算处，在
 
@@ -39,7 +40,8 @@ B/B2 池时）：A 60、B 约 66、B2 约 57、C 取决于 `step_0060` 的 C 池
 并测每条分支终点的留出题自由生成正确率（32 题 × 8 条）。
 
 **注意**：与 100 步那两轮相比，这一轮同时改了分叉点（100→60）和分支预算
-（50→60 pass），所以 60 vs 100 的差异不能单独归因于分叉点；但 RKL vs FKL
+（50→90 pass，但 trunk+branch 总 token 对齐），所以 60 vs 100 的差异不能
+单独归因于分叉点；但 RKL vs FKL
 两臂之间仍是严格受控对照。
 
 ---
@@ -48,7 +50,7 @@ B/B2 池时）：A 60、B 约 66、B2 约 57、C 取决于 `step_0060` 的 C 池
 
 - GPU 显存 ≥24 GB；A100 40 GB 最稳（teacher 4B + student 1.7B + AdamW
   状态约 18 GB，另加激活）。
-- 预计 6–8 小时；trunk 的 `optimizer.pt` 约 7 GB，默认在 Colab 本地
+- 预计 8–11 小时；trunk 的 `optimizer.pt` 约 7 GB，默认在 Colab 本地
   `/content/branch_refresh_work`，**中途不要重启 runtime**。
 - 如果想复用 100 步那轮的 B/B2 池，使用同一个还活着的旧 runtime；新
   runtime 会按原 seed 重采，池子不会逐条相同（见文末说明）。
@@ -158,7 +160,7 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export STAGES="prep trunk pool_base pool_base2 pool_student heldout_prefix"
 bash scripts/colab/run_branch_refresh.sh
 ```
@@ -185,7 +187,7 @@ bash scripts/colab/run_branch_refresh.sh
 
 ## Cell 2b — 检查 60 步分叉点和 token 预算
 
-跑分支前先确认关键文件都在、预算确实是 60 pass：
+跑分支前先确认关键文件都在、预算确实是 90 pass：
 
 ```bash
 %%bash
@@ -211,8 +213,8 @@ tpp = d["tokens_per_pass"]
 budget = d["branch_token_budget"]
 print(f"tokens_per_pass={tpp}")
 print(f"branch_token_budget={budget}")
-assert budget == 60 * tpp, (budget, 60 * tpp)
-print("OK: 60 pass budget")
+assert budget == 90 * tpp, (budget, 90 * tpp)
+print("OK: 90 pass budget")
 PY
 ```
 
@@ -226,7 +228,7 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export LOSS=rkl
 export RUN_SUFFIX=
 export BRANCHES="A B B2 C"
@@ -252,7 +254,7 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export LOSS=fkl
 export RUN_SUFFIX=_fkl
 export BRANCHES="A B C"
@@ -315,7 +317,7 @@ cat /content/branch_refresh_work/runs/step0060_fkl/results/REPORT_zh.md
 如果只想补跑某一臂的分析（已有 eval npz）：
 
 ```bash
-export BRANCH_STEP=60 BRANCH_STEPS=60
+export BRANCH_STEP=60 BRANCH_STEPS=90
 export LOSS=rkl RUN_SUFFIX= BRANCHES="A B B2 C"
 export STAGES="analyze sync"
 bash scripts/colab/run_branch_refresh.sh
@@ -325,9 +327,9 @@ bash scripts/colab/run_branch_refresh.sh
 
 ## 注意
 
-- **60 pass 是等 token 预算，不是等步数**：A 60 步；复用 12-02 的池时 B 约
-  66、B2 约 57；C 的步数取决于 `step_0060` 下 C 池的长度（100 步时同预算
-  约 27 步）。
+- **90 pass 是等 token 预算，不是等步数**：A 90 步；复用 12-02 的池时 B 约
+  98、B2 约 85；C 的步数取决于 `step_0060` 下 C 池的长度（100 步时的池子
+  同预算约 40 步）。
 - 与 100 步那两轮相比，同时改了分叉点和分支预算，不能把 60 vs 100 的差异
   单独归因于分叉点；RKL vs FKL 两臂之间仍是受控对照。
 - C 池的响应最长，7168 截断比例也最高（100 步时约 45–47%）；C 的平均响应
@@ -348,7 +350,7 @@ bash scripts/colab/run_branch_refresh.sh
 | `TRUNK_TARGET_STEP` | 60 | trunk 训练到第几步 |
 | `BRANCH_STEP` | 60 | 从哪个 trunk step 分叉 |
 | `BRANCH_STEPS` | 60 | 分支 token 预算 = 60 × A 池一个 pass |
-| `BRANCH_TOKENS` | 自动（5,208,180） | 直接指定 token 预算 |
+| `BRANCH_TOKENS` | 自动（7,812,270） | 直接指定 token 预算 |
 | `LOSS` | `rkl` / `fkl` | 两臂分别设置 |
 | `RUN_SUFFIX` | 空 / `_fkl` | RKL / FKL 输出目录 |
 | `BRANCHES` | `A B B2 C` / `A B C` | 两臂分支集合 |

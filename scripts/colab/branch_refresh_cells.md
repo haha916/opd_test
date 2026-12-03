@@ -452,12 +452,13 @@ on-policy 优势是否稳健。
 
 ---
 
-## Cell 13 — 60 步分叉点 + 60 pass 分支预算（RKL + FKL 两臂）
+## Cell 13 — 60 步分叉点 + 90 pass 分支预算（RKL + FKL 两臂）
 
-把分叉点从 step 100 提前到 step 60，分支 token 预算从 50 pass 加到 60 pass
-（60 × 86,803 = **5,208,180 token**）。两臂共用同一个 `step_0060` trunk、
-同一批 A/B/B2 池（老 runtime 已有则复用）和同一套 `student_step0060` 留出
-前缀，只有分支 loss 不同。
+把分叉点从 step 100 提前到 step 60，分支 token 预算从 50 pass 加到 90 pass
+（90 × 86,803 = **7,812,270 token**）。60 步 trunk + 90 pass 分支合计
+13,020,450 token，与 100 步 + 50 pass 那轮的总训练 token 相同。两臂共用
+同一个 `step_0060` trunk、同一批 A/B/B2 池（老 runtime 已有则复用）和同一套
+`student_step0060` 留出前缀，只有分支 loss 不同。
 
 > 从全新 runtime 开始的完整全流程版本（环境/模型/数据/trunk/两臂）见
 > `scripts/colab/branch_refresh_20261203_cells.md`。
@@ -471,7 +472,7 @@ cd /content/OPSD_OnPolicyDistillation
 git pull --ff-only
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export STAGES="prep trunk pool_base pool_base2 pool_student heldout_prefix"
 bash scripts/colab/run_branch_refresh.sh
 ```
@@ -497,7 +498,7 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export LOSS=rkl
 export RUN_SUFFIX=
 export BRANCHES="A B B2 C"
@@ -516,7 +517,7 @@ set -uo pipefail
 cd /content/OPSD_OnPolicyDistillation
 export TRUNK_TARGET_STEP=60
 export BRANCH_STEP=60
-export BRANCH_STEPS=60
+export BRANCH_STEPS=90
 export LOSS=fkl
 export RUN_SUFFIX=_fkl
 export BRANCHES="A B C"
@@ -532,11 +533,12 @@ FKL 臂复用同一个 `step_0060` trunk 和同一批池/前缀，只把分支 l
 
 ### 注意
 
-- 60 pass 是**等 token 预算**，不是等步数：A 60 步；复用 12-02 的池时
-  B 约 66、B2 约 57 步；C 的步数取决于 `step_0060` 下 C 池的长度（100 步时
-  同预算约 27 步）。
-- 与 100 步那两轮相比，这一轮同时改了分叉点和分支预算，所以 60 vs 100 的
-  差异不能单独归因于分叉点；但 RKL vs FKL 两臂之间仍是受控对照。
+- 90 pass 是**等 token 预算**，不是等步数：A 90 步；复用 12-02 的池时
+  B 约 98、B2 约 85 步；C 的步数取决于 `step_0060` 下 C 池的长度（100 步时
+  同预算约 40 步）。
+- 与 100 步那两轮相比，这一轮同时改了分叉点和分支预算（但 trunk+branch
+  总 token 对齐到 13.02M），所以 60 vs 100 的差异不能单独归因于分叉点；
+  但 RKL vs FKL 两臂之间仍是受控对照。
 - 老 runtime 的 `trunk/step_0100` 不会被覆盖：trunk stage 会从 base 重新训到
   step 60（没有 step<60 的 checkpoint 可 resume），另存 `step_0060`。
 - 如果新 runtime 上重采了 B/B2 池，B/B2 与 100 步那两轮不是同一批轨迹；
