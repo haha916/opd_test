@@ -459,6 +459,9 @@ on-policy 优势是否稳健。
 同一批 A/B/B2 池（老 runtime 已有则复用）和同一套 `student_step0060` 留出
 前缀，只有分支 loss 不同。
 
+> 从全新 runtime 开始的完整全流程版本（环境/模型/数据/trunk/两臂）见
+> `scripts/colab/branch_refresh_20261203_cells.md`。
+
 ### 13a — 共用准备（RKL/FKL 两臂都先跑这一格）
 
 ```bash
