@@ -1,7 +1,7 @@
 # 轨迹刷新 · 60 步分叉点 + 60 pass 分支预算（fresh Colab runbook）
 
 日期：2026-12-03
-代码/数据：`haha916/opd_test` main（需要 `d3c2d53` 或更新）
+代码/数据：`haha916/opd_test` main（clone/pull 到包含本文件的最新 commit）
 执行脚本：`scripts/colab/run_branch_refresh.sh`
 
 这份 runbook 从**全新 Colab runtime** 开始，包含环境、模型、数据、trunk、
@@ -144,7 +144,7 @@ git -C /content/OPSD_OnPolicyDistillation pull --ff-only
 git -C /content/OPSD_OnPolicyDistillation log --oneline -1
 ```
 
-确认 `git log` 至少到 `d3c2d53`（包含本轮 runbook）。
+确认 `git log` 里有本轮 runbook 的提交（`git pull --ff-only` 后 main 的最新提交）。
 
 ---
 
