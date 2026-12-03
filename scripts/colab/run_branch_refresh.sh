@@ -10,8 +10,15 @@
 #
 # Branches use full-position RKL by default (LOSS=fkl switches the branch
 # objective to FKL; LOSS=rkl_fkl mixes the two), token-mean normalisation, and
-# the same training-token budget.  The trunk is always trained with TRUNK_LOSS
-# (default RKL) so that changing LOSS only changes the branch objective.
+# the same training-token budget.
+#
+# Each arm is a FULL pipeline under its own RUN_SUFFIX namespace: trunk
+# (TRUNK_LOSS) -> branchpoint -> student pool -> held-out prefixes -> branches.
+# RKL arm: RUN_SUFFIX= TRUNK_LOSS=rkl.  FKL arm: RUN_SUFFIX=_fkl
+# TRUNK_LOSS=fkl (its branchpoint/C pool/frozen prefixes are FKL-trunk
+# products, NOT shared with the RKL arm).  Shared across arms (loss-
+# independent): the A pool, the B/B2 base-resampled pools, the held-out
+# question list, and the train-prefix teacher cache.
 # Absorption is measured on frozen prefixes:
 #
 #   train    the 64 original base trajectories (selected_64)
@@ -99,14 +106,20 @@ ANALYZE=$REPO/scripts/analysis/analyze_branch_refresh.py
 
 STEP_TAG=step$(printf '%04d' "$BRANCH_STEP")
 RUN_TAG=${STEP_TAG}${RUN_SUFFIX}
-TRUNK_DIR=$WORK_ROOT/trunk
+TRUNK_DIR=$WORK_ROOT/trunk${RUN_SUFFIX}
 RUN_ROOT=${RUN_ROOT:-$WORK_ROOT/runs/$RUN_TAG}
 BRANCH_ROOT=$RUN_ROOT/branches
 POOL_B=$WORK_ROOT/pools/base_resampled
 POOL_B2=$WORK_ROOT/pools/base_resampled2
-POOL_C=$WORK_ROOT/pools/student_${STEP_TAG}
+POOL_C=$WORK_ROOT/pools/student_${STEP_TAG}${RUN_SUFFIX}
 PREFIX=$WORK_ROOT/prefixes
 HELD=$WORK_ROOT/heldout
+# Per-arm (RUN_SUFFIX) artifacts: the trunk, the student pool and the frozen
+# held-out prefixes belong to *this* arm's branchpoint, so each loss runs its
+# own full pipeline.  With RUN_SUFFIX empty these reduce to the legacy paths.
+HELD_ROLLOUTS=$HELD/${STEP_TAG}${RUN_SUFFIX}_rollouts.jsonl
+STU_PREFIX=$PREFIX/student_${STEP_TAG}${RUN_SUFFIX}.jsonl
+STU_CACHE=$PREFIX/student_${STEP_TAG}${RUN_SUFFIX}_teacher_top${TOPK}.npz
 ACC=$RUN_ROOT/accuracy
 LOG=$WORK_ROOT/logs
 RESULT=$RUN_ROOT/results
@@ -339,23 +352,23 @@ PY
       local tag=step$(printf '%04d' "$BRANCH_STEP")
       [ -f "$ckpt/config.json" ] || die "branch checkpoint missing: $ckpt"
       [ -f "$HELD/heldout_queries.json" ] || die "run prep first"
-      if [ ! -s "$HELD/${tag}_rollouts.jsonl" ]; then
+      if [ ! -s "$HELD_ROLLOUTS" ]; then
         "$PY" -I "$GEN" \
           --model-path "$ckpt" --queries "$HELD/heldout_queries.json" \
           --prompts "$PROMPTS" --parquet "$PARQUET" \
           --n-queries 0 --n-samples "$HELDOUT_SAMPLES" --seed "$SEED" \
-          --out "$HELD/${tag}_rollouts.jsonl" > "$LOG/heldout_gen_$tag.log" 2>&1 \
-          || { tail -40 "$LOG/heldout_gen_$tag.log"; die "heldout generation failed"; }
+          --out "$HELD_ROLLOUTS" > "$LOG/heldout_gen_${STEP_TAG}${RUN_SUFFIX}.log" 2>&1 \
+          || { tail -40 "$LOG/heldout_gen_${STEP_TAG}${RUN_SUFFIX}.log"; die "heldout generation failed"; }
       fi
       "$PY" -I "$CACHE" \
-        --data "$HELD/${tag}_rollouts.jsonl" \
+        --data "$HELD_ROLLOUTS" \
         --teacher-path "$TEACHER" --topk "$TOPK" --device "$DEVICE" \
-        --out-jsonl "$PREFIX/student_${tag}.jsonl" \
-        --out-cache "$PREFIX/student_${tag}_teacher_top${TOPK}.npz" \
-        > "$LOG/cache_heldout_$tag.log" 2>&1 \
-        || { tail -40 "$LOG/cache_heldout_$tag.log"; die "heldout cache failed"; }
-      "$PY" -I "$SCORE" --rollouts "$PREFIX/student_${tag}.jsonl" \
-        --out "$ACC/branchpoint.json" > "$LOG/score_branchpoint.log" 2>&1 \
+        --out-jsonl "$STU_PREFIX" \
+        --out-cache "$STU_CACHE" \
+        > "$LOG/cache_heldout_${STEP_TAG}${RUN_SUFFIX}.log" 2>&1 \
+        || { tail -40 "$LOG/cache_heldout_${STEP_TAG}${RUN_SUFFIX}.log"; die "heldout cache failed"; }
+      "$PY" -I "$SCORE" --rollouts "$STU_PREFIX" \
+        --out "$ACC/branchpoint.json" > "$LOG/score_branchpoint${RUN_SUFFIX}.log" 2>&1 \
         || die "branchpoint scoring failed"
       ;;
 
@@ -372,8 +385,7 @@ PY
       [ -f "$ckpt/optimizer.pt" ] || die "optimizer state missing: $ckpt/optimizer.pt"
       for f in "$PREFIX/train_prefix.jsonl" \
                "$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
-               "$PREFIX/student_${tag}.jsonl" \
-               "$PREFIX/student_${tag}_teacher_top${TOPK}.npz"; do
+               "$STU_PREFIX" "$STU_CACHE"; do
         [ -f "$f" ] || die "missing eval prefix: $f (run prep/heldout_prefix first)"
       done
       say "train branch $b from $ckpt on $bdata"
@@ -384,7 +396,7 @@ PY
         --token-budget "$BRANCH_TOKENS" --lr "$LR" --batch-size "$BS" \
         --seed "$SEED" --device "$DEVICE" --out-dir "$out" \
         --eval-prefix "train=$PREFIX/train_prefix.jsonl::$PREFIX/train_prefix_teacher_top${TOPK}.npz" \
-        --eval-prefix "student=$PREFIX/student_${tag}.jsonl::$PREFIX/student_${tag}_teacher_top${TOPK}.npz" \
+        --eval-prefix "student=$STU_PREFIX::$STU_CACHE" \
         --eval-fracs "$EVAL_FRACS" \
         > "$LOG/branch_${b}_${RUN_TAG}.log" 2>&1
       local rc=$?
@@ -420,7 +432,7 @@ PY
         --work-root "$RUN_ROOT" --out-dir "$RESULT" \
         --branches $BRANCHES \
         --set-jsonl "train=$PREFIX/train_prefix.jsonl" \
-        --set-jsonl "student=$PREFIX/student_${tag}.jsonl" \
+        --set-jsonl "student=$STU_PREFIX" \
         > "$LOG/analyze_${RUN_TAG}.log" 2>&1 \
         || { tail -60 "$LOG/analyze_${RUN_TAG}.log"; die "analysis failed"; }
       ;;

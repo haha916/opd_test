@@ -78,6 +78,10 @@ def main():
             "pass_at_k": int(any(x["correct"] for x in items)),
             "majority_correct": None,
         }
+        # Majority vote: no strict majority among boxed answers (or no boxed
+        # answer at all) counts as wrong, so every question stays in the
+        # denominator and majority_acc values are comparable across tags.
+        per_q[str(key)]["majority_correct"] = 0
         answers = [x["answer"] for x in items if x["answer"] is not None]
         if answers:
             top, cnt = Counter(answers).most_common(1)[0]
@@ -94,8 +98,7 @@ def main():
                         compute_score(solution_str=f"\\boxed{{{top}}}",
                                       ground_truth=gt) > 0)
 
-    maj_vals = [v["majority_correct"] for v in per_q.values()
-                if v["majority_correct"] is not None]
+    maj_vals = [v["majority_correct"] for v in per_q.values()]
     out = {
         "rollouts": args.rollouts,
         "n_samples": n,
