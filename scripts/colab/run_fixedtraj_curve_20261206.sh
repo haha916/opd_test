@@ -12,7 +12,10 @@
 # Everything lives on the Colab VM disk (/content) and is printed to
 # stdout: each finished checkpoint prints one score line and each arm
 # prints the cumulative curve table, so the notebook itself shows the
-# result as it runs.  Nothing is written to Drive.
+# result as it runs.  Nothing is written to Drive.  When GITHUB_TOKEN
+# is set (token cell), the small artifacts are also pushed back to
+# opd_test (colab_results/fixedtraj_curve_20261206/) after the base
+# eval and after each arm -- so finished arms survive a runtime reset.
 #
 # Resumable within the same VM: finished evals are skipped
 # (all_summary.json), a finished arm is skipped (step_0100).  A training
@@ -167,6 +170,7 @@ base_eval() {
 }
 base_eval || { echo "ERROR: base eval failed"; exit 4; }
 [ -f "${BASE_TAG_DIR}/all_summary.json" ] && show_point base "${BASE_TAG_DIR}/all_summary.json"
+bash "${REPO_ROOT}/scripts/colab/push_fixedtraj_results.sh"
 
 # --- per arm: train -> eval -> collect --------------------------------------
 for arm in $ARMS; do
@@ -246,6 +250,9 @@ for arm in $ARMS; do
     "$PYTHON" -I "$COLLECT" --root "$ARM_EVAL" --benchmarks $BENCHMARKS \
         | tee "${LOG_DIR}/${arm}_curve.log"
 
+    # persist partial results to git as soon as an arm is done
+    bash "${REPO_ROOT}/scripts/colab/push_fixedtraj_results.sh"
+
     if [ "$KEEP_CKPTS" != "1" ]; then
         echo "[cleanup] deleting $out snapshots (scores already shown above)"
         rm -rf "$LOCAL_ROOT/${arm}arm"
@@ -262,3 +269,8 @@ echo
 echo "=== finished ==="
 date
 echo "eval dir : $EVAL_ROOT"
+echo "results  : colab_results/fixedtraj_curve_${STAMP}/ on github.com/haha916/opd_test (main)"
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+    echo "NOTE     : GITHUB_TOKEN was not set -- results are NOT on git yet;"
+    echo "           run the token cell + 'bash scripts/colab/push_fixedtraj_results.sh'"
+fi
