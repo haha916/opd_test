@@ -4,20 +4,16 @@
 seed 0，学生 Qwen3-1.7B ← 老师 Qwen3-4B-Instruct-2507），每 10 步存
 快照；base + step_010…step_100 共 11 个点逐个用 vLLM 打分
 （aime24/25/amc23，n=4，32k tokens，**T=1.0 / top_p=1.0 / top_k=-1**，
-non-thinking），最后汇总成得分曲线。
+non-thinking）。
 
-Cell 0 mount → Cell 1 环境（模型和数据）→ Cell 2 一键运行。
-建议优先选 A100 runtime；全部跑完约 6–10h（A100）/ 12h+（L4），
-中断后从断点继续（见文末）。
+**不挂 Drive、不落 Drive**：全部产物在 VM 本地 `/content`，每点评完
+立刻打印一行得分（`[curve] rkl step_010 macro=… aime24=… …`），每臂
+结束打印累计曲线表——notebook 输出本身就是结果，跑完直接看/复制。
 
-## Cell 0 — mount Drive
+Cell 0 环境 → Cell 1 一键运行。建议优先选 A100 runtime；全部跑完约
+6–10h（A100）/ 12h+（L4）。
 
-```python
-from google.colab import drive
-drive.mount('/content/drive')
-```
-
-## Cell 1 — 建立环境（模型和数据）
+## Cell 0 — 建立环境（模型和数据）
 
 ```bash
 %%bash
@@ -81,7 +77,7 @@ done
 环境和模型由这一格建立，不会重复安装；固定轨迹数据随 repo 一起
 clone，无需额外下载。
 
-## Cell 2 — 一键运行（训练两臂 + 逐 checkpoint 评测 + 汇总曲线）
+## Cell 1 — 一键运行（训练两臂 + 逐 checkpoint 评测 + 实时打印曲线）
 
 ```bash
 %%bash
@@ -94,36 +90,37 @@ echo
 echo "================ SCORE CURVES ================"
 for arm in rkl fkl; do
   echo "--- $arm ---"
-  cat "/content/drive/MyDrive/outputs/fixedtraj_curve_20261206/eval/$arm/curve.csv" 2>/dev/null || echo "(pending)"
+  cat "/content/outputs/fixedtraj_curve_20261206/eval/$arm/curve.csv" 2>/dev/null || echo "(pending)"
 done
 ```
 
-这一格按顺序执行（每步都有断点跳过）：
+这一格按顺序执行（每步都有断点跳过，得分边跑边打印）：
 
 1. **base step_000 评测**：只跑一次，两臂共用；
-2. **TRAIN rkl**：固定轨迹 100 步，每 10 步存快照（`metrics.jsonl`
-   逐步记录 loss/RKL/FKL，训练完拷到 Drive）；
+2. **TRAIN rkl**：固定轨迹 100 步，每 10 步存快照（逐步
+   loss/RKL/FKL 记在 `metrics.jsonl`）；
 3. **EVAL rkl**：step_010…step_100 逐个 vLLM 打分（每个点约
-   20–40 分钟），JSON 即时写 Drive；
-4. **COLLECT rkl** → 出 `curve.csv`，然后删该臂快照释放磁盘；
-5. **TRAIN/EVAL/COLLECT fkl**：同上。
+   20–40 分钟），**每点完成即打印一行**：
+   `[curve] rkl step_010  macro=0.2133  aime24=… aime25=… amc23=…`；
+4. **CURVE rkl**：打印该臂累计表，然后删该臂快照释放磁盘；
+5. **TRAIN/EVAL/CURVE fkl**：同上；最后打印两臂最终曲线。
 
 ## 断点与恢复
 
-Colab 超时/断连后：重跑 Cell 1 → 重跑 Cell 2，会自动跳过已完成部分：
-
-- 每个评测点的 `all_summary.json` 写在 Drive，重跑直接跳过；
-- 已训完的臂（本地 `step_0100` 在）跳过训练；训练中断则该臂从
-  step 1 重训（约 45 分钟–2 小时，视 GPU）；
-- 评测中断从第一个缺 `all_summary.json` 的点继续；
+- **同一 VM 内**（重新执行 Cell 1、短暂断连后重连）：自动跳过已
+  完成的评测点和已训完的臂；评测中断从第一个缺
+  `all_summary.json` 的点继续；训练中断则该臂从 step 1 重训
+  （约 45 分钟–2 小时，视 GPU）。
+- **runtime 被删除**（一切重置）：重跑 Cell 0 → Cell 1，从头开始。
+  这是去掉 Drive 的代价——**长任务建议跑完一臂就把
+  `/content/outputs/fixedtraj_curve_20261206/eval/<arm>/` 里的
+  curve.csv 复制保存一份**（右上角文件面板可下载）。
 - 想只跑单臂：`ARMS="fkl" bash scripts/colab/run_fixedtraj_curve_20261206.sh`。
 
-注意：**中途重启后先跑完 Cell 1 再跑 Cell 2**；Cell 2 幂等。
-
-## 输出
+## 输出（VM 本地，notebook 内全部有打印）
 
 ```
-/content/drive/MyDrive/outputs/fixedtraj_curve_20261206/
+/content/outputs/fixedtraj_curve_20261206/
 ├── eval/
 │   ├── base/step_000/all_summary.json        # base，两臂共用
 │   ├── rkl/step_000…step_100/all_summary.json
@@ -134,4 +131,4 @@ Colab 超时/断连后：重跑 Cell 1 → 重跑 Cell 2，会自动跳过已完
 ```
 
 `curve.csv` 每行一个 checkpoint：`tag, macro_acc, macro_pass, aime24_acc,
-aime25_acc, amc23_acc, …`。本地分析时把整个 `eval/` 目录拉回来即可。
+aime25_acc, amc23_acc, …`。
