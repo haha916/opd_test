@@ -39,10 +39,17 @@ def log(msg):
 def load_model(path, trainable):
     from transformers import AutoModelForCausalLM
 
-    m = AutoModelForCausalLM.from_pretrained(
-        path, torch_dtype=torch.bfloat16, device_map={"": 0},
-        attn_implementation="flash_attention_2",
-    )
+    try:
+        m = AutoModelForCausalLM.from_pretrained(
+            path, torch_dtype=torch.bfloat16, device_map={"": 0},
+            attn_implementation="flash_attention_2",
+        )
+    except (ImportError, ValueError):
+        # flash-attn missing (Colab) or GPU unsupported (e.g. T4 sm75)
+        m = AutoModelForCausalLM.from_pretrained(
+            path, torch_dtype=torch.bfloat16, device_map={"": 0},
+            attn_implementation="sdpa",
+        )
     if trainable:
         m.train()
         m.gradient_checkpointing_enable()
@@ -60,9 +67,13 @@ def main():
     ap.add_argument("--flag", default=None)
     ap.add_argument("--all-positions", action="store_true",
                     help="train on every response position (no mask file)")
-    ap.add_argument("--loss", choices=["rkl", "fkl", "dynamic_fkl", "eopd",
-                                       "teacher_topk_ce"],
-                    default="rkl", help="loss at masked/all positions")
+    ap.add_argument("--loss", choices=["rkl", "fkl", "rkl_fkl", "dynamic_fkl",
+                                       "eopd", "teacher_topk_ce", "mixed"],
+                    default="rkl", help="loss at masked/all positions; "
+                    "'mixed' uses FKL where --fkl-flag is true and RKL elsewhere")
+    ap.add_argument("--fkl-flag", default=None,
+                    help="--loss mixed: boolean flag in --positions-npz selecting "
+                         "the masked positions that use FKL (the rest use RKL)")
     ap.add_argument("--ce-topk", type=int, default=16,
                     help="teacher top-K for teacher_topk_ce (soft labels)")
     ap.add_argument("--dynamic-fkl-teacher-threshold", type=float, default=0.01,
@@ -74,6 +85,8 @@ def main():
                     help="teacher-entropy threshold for the extra FKL term")
     ap.add_argument("--eopd-alpha", type=float, default=1.0,
                     help="weight of the extra FKL term")
+    ap.add_argument("--fkl-alpha", type=float, default=1.0,
+                    help="rkl_fkl: weight of the FKL term")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--model-path", default=BASE)
     ap.add_argument("--teacher-path", default=TEACHER)
@@ -88,7 +101,13 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--save-final", action="store_true", default=True)
     ap.add_argument("--no-save-final", dest="save_final", action="store_false")
+    ap.add_argument("--save-steps", default="",
+                    help="comma-separated step numbers to snapshot "
+                         "(e.g. 50,100,150); saved as step_%04d dirs")
     args = ap.parse_args()
+    if args.loss == "mixed" and args.all_positions:
+        raise SystemExit("--loss mixed is only supported with --positions-npz "
+                         "--flag/--fkl-flag")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -109,12 +128,25 @@ def main():
                              "unless --all-positions is set")
         pz = np.load(args.positions_npz)
         flag = pz[args.flag].astype(bool)
+        if args.loss == "mixed":
+            if not args.fkl_flag:
+                raise SystemExit("--loss mixed requires --fkl-flag")
+            fkl_flag_all = pz[args.fkl_flag].astype(bool)
+            if int((fkl_flag_all & ~flag).sum()) != 0:
+                raise SystemExit(
+                    f"--fkl-flag {args.fkl_flag!r} is not a subset of "
+                    f"--flag {args.flag!r} "
+                    f"({int((fkl_flag_all & ~flag).sum())} positions outside)")
+            by_traj_fkl = {}
+            for t, p, f in zip(pz["traj"], pz["pos"], fkl_flag_all):
+                if f:
+                    by_traj_fkl.setdefault(int(t), []).append(int(p))
         by_traj = {}
         for t, p, f in zip(pz["traj"], pz["pos"], flag):
             if f:
                 by_traj.setdefault(int(t), []).append(int(p))
 
-        masks = []
+        masks, fkl_masks = [], []
         n_selected = 0
         for pi, r in enumerate(rows):
             rr = len(r["response_ids"])
@@ -124,9 +156,23 @@ def main():
                     m[p] = True
             masks.append(m)
             n_selected += int(m.sum())
+            if args.loss == "mixed":
+                mf = np.zeros(rr, dtype=bool)
+                for p in by_traj_fkl.get(pi, []):
+                    if 0 <= p < rr:
+                        mf[p] = True
+                fkl_masks.append(mf)
         flag_name = args.flag
     if n_selected == 0:
         raise SystemExit(f"flag {flag_name!r} selects no positions")
+    if args.loss == "mixed":
+        n_fkl = sum(int(m.sum()) for m in fkl_masks)
+        if n_fkl == 0:
+            raise SystemExit(f"--fkl-flag {args.fkl_flag!r} selects no positions")
+        if n_fkl >= n_selected:
+            raise SystemExit("--loss mixed: fkl flag covers all masked positions")
+        log(f"flag={flag_name} positions={n_selected} fkl={n_fkl} "
+            f"rkl={n_selected - n_fkl}")
     log(f"flag={flag_name} positions={n_selected} "
         f"trajectories_with_mask={sum(int(m.any()) for m in masks)}/{len(rows)}")
 
@@ -140,8 +186,12 @@ def main():
         "model_path": args.model_path, "teacher_path": args.teacher_path,
         "max_response": args.max_response, "chunk": args.chunk,
         "segment": args.segment, "loss": args.loss,
+        "fkl_flag": (args.fkl_flag if args.loss == "mixed" else None),
+        "n_fkl_selected": (sum(int(m.sum()) for m in fkl_masks)
+                           if args.loss == "mixed" else 0),
         "eopd_tau": args.eopd_tau if args.loss == "eopd" else None,
         "eopd_alpha": args.eopd_alpha if args.loss == "eopd" else None,
+        "fkl_alpha": args.fkl_alpha if args.loss == "rkl_fkl" else None,
         "ce_topk": args.ce_topk if args.loss == "teacher_topk_ce" else None,
         "dynamic_fkl_teacher_threshold": (args.dynamic_fkl_teacher_threshold
                                           if args.loss == "dynamic_fkl" else None),
@@ -159,6 +209,13 @@ def main():
         else:
             json.dump({str(pi): [int(p) for p in np.where(m)[0]]
                        for pi, m in enumerate(masks)}, f)
+    if args.loss == "mixed":
+        with open(out_dir / "fkl_mask.json", "w") as f:
+            json.dump({"fkl_flag": args.fkl_flag,
+                       "n_fkl": sum(int(m.sum()) for m in fkl_masks),
+                       "n_total": n_selected,
+                       "by_traj": {str(pi): [int(p) for p in np.where(m)[0]]
+                                   for pi, m in enumerate(fkl_masks)}}, f)
 
     log("loading teacher")
     teacher = load_model(args.teacher_path, trainable=False)
@@ -172,6 +229,7 @@ def main():
     ptr = 0
     t0 = time.time()
     metrics_path = out_dir / "metrics.jsonl"
+    save_at = {int(s) for s in args.save_steps.split(",") if s.strip()}
 
     with open(metrics_path, "w") as fm:
         for step in range(1, args.steps + 1):
@@ -210,20 +268,28 @@ def main():
                         lps = torch.log_softmax(ls[c0:c1].float(), dim=-1)
                         ps = lps.exp()
                         pt = lpt.exp()
-                        if args.loss in ("rkl", "dynamic_fkl", "eopd"):
+                        if args.loss in ("rkl", "rkl_fkl", "dynamic_fkl",
+                                         "eopd", "mixed"):
                             rkl_pos = (ps * (lps - lpt)).sum(-1)
                         else:
                             with torch.no_grad():
                                 rkl_pos = (ps * (lps - lpt)).sum(-1)
-                        if args.loss in ("fkl", "dynamic_fkl", "eopd"):
+                        if args.loss in ("fkl", "rkl_fkl", "dynamic_fkl",
+                                         "eopd", "mixed"):
                             fkl_pos = (pt * (lpt - lps)).sum(-1)
                         else:
                             with torch.no_grad():
                                 fkl_pos = (pt * (lpt - lps.detach())).sum(-1)
+                        if args.loss == "mixed":
+                            fk = torch.tensor(
+                                fkl_masks[pi][s0 + c0:s0 + c1],
+                                dtype=torch.bool, device="cuda")
                         if args.loss == "rkl":
                             loss_pos = rkl_pos
                         elif args.loss == "fkl":
                             loss_pos = fkl_pos
+                        elif args.loss == "rkl_fkl":
+                            loss_pos = rkl_pos + args.fkl_alpha * fkl_pos
                         elif args.loss == "teacher_topk_ce":
                             topv, topi = lpt.topk(args.ce_topk, dim=-1)
                             pt_top = topv.exp()
@@ -234,6 +300,8 @@ def main():
                             uncovered = ((pt > args.dynamic_fkl_teacher_threshold)
                                          & (ps < args.dynamic_fkl_student_threshold)).any(-1)
                             loss_pos = torch.where(uncovered, fkl_pos, rkl_pos)
+                        elif args.loss == "mixed":
+                            loss_pos = torch.where(fk, fkl_pos, rkl_pos)
                         else:  # eopd: RKL + alpha * 1[H_T > tau] * FKL
                             ht = -(pt * lpt).sum(-1)
                             loss_pos = rkl_pos + args.eopd_alpha * fkl_pos * (
@@ -247,6 +315,8 @@ def main():
                             fkl_sel_sum += float(fkl_pos.detach()[m].sum())
                             if args.loss == "dynamic_fkl":
                                 n_fkl_sel += int(uncovered[m].sum())
+                            elif args.loss == "mixed":
+                                n_fkl_sel += int(fk[m].sum())
                         rkl_all_sum += float(rkl_pos.detach().sum())
                         fkl_all_sum += float(fkl_pos.detach().sum())
                         del lpt, lps, ps, pt, rkl_pos, fkl_pos, loss_pos
@@ -273,7 +343,7 @@ def main():
             fm.write(json.dumps(rec) + "\n"); fm.flush()
             if step % 5 == 0 or step == 1:
                 fklpos = (f"fkl_pos={rec['frac_fkl_selected']*100:.1f}% "
-                          if args.loss == "dynamic_fkl" else "")
+                          if args.loss in ("dynamic_fkl", "mixed") else "")
                 log(f"step {step}/{args.steps} "
                     f"loss_sel={rec['mean_train_loss_selected']:.5f} "
                     f"rkl_sel={rec['mean_rkl_selected']:.5f} "
@@ -281,6 +351,13 @@ def main():
                     f"fkl_sel={rec['mean_fkl_selected']:.5f} "
                     f"{fklpos}"
                     f"elapsed={rec['elapsed_s']:.0f}s")
+            if step in save_at:
+                from transformers import AutoTokenizer
+                ckpt = out_dir / f"step_{step:04d}"
+                log(f"saving snapshot to {ckpt}")
+                student.save_pretrained(ckpt, safe_serialization=True)
+                AutoTokenizer.from_pretrained(
+                    args.model_path).save_pretrained(ckpt)
 
     if args.save_final:
         ckpt = out_dir / f"step_{args.steps:04d}"
