@@ -1,0 +1,12 @@
+=== fixed-trajectory 100-step score curve ===
+Sun Dec  6 11:55:24 AM UTC 2026
+repo     : /content/OPSD_OnPolicyDistillation
+gpu      : GPU 0: NVIDIA A100-SXM4-40GB (UUID: GPU-be240480-060c-5387-cb70-5e84fc7ed505) (40960 MiB)
+data     : /content/OPSD_OnPolicyDistillation/colab_data/multiquery_fixed_20261109/teacher_logp.jsonl
+arms     : rkl fkl | steps=100 lr=3e-6 bs=64 seed=0
+eval     : aime24 aime25 amc23 | n=4 | T=1.0 p=1.0 k=-1
+out      : /content/outputs/fixedtraj_curve_20261206/eval (VM disk, printed here -- no Drive)
+=============================================
+[disk] /content free: 207G (need ~45G per arm with snapshots)
+[eval] base step_000: /content/models/Qwen3-1.7B
+[curve] base  step_000  macro=0.1938  aime24=0.1167 aime25=0.1083 amc23=0.3563  pass=0.3527777777777778
