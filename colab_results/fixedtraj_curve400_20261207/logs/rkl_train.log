@@ -1,0 +1,105 @@
+[16:03:41] flag=all_positions positions=86803 trajectories_with_mask=64/64
+[16:03:41] loading teacher
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s]Loading checkpoint shards:  33%|███▎      | 1/3 [00:00<00:00,  2.91it/s]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:00<00:00,  2.89it/s]Loading checkpoint shards: 100%|██████████| 3/3 [00:00<00:00,  4.28it/s]
+[16:03:43] loading student
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  2.75it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.81it/s]
+`use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[16:04:03] step 1/400 loss_sel=0.35999 rkl_sel=0.35999 rkl_all=0.35999 fkl_sel=0.42383 elapsed=19s
+[16:05:18] step 5/400 loss_sel=0.34133 rkl_sel=0.34133 rkl_all=0.34133 fkl_sel=0.41048 elapsed=95s
+[16:06:53] step 10/400 loss_sel=0.32007 rkl_sel=0.32007 rkl_all=0.32007 fkl_sel=0.39535 elapsed=189s
+[16:08:27] step 15/400 loss_sel=0.30245 rkl_sel=0.30245 rkl_all=0.30245 fkl_sel=0.38040 elapsed=283s
+[16:10:01] step 20/400 loss_sel=0.28704 rkl_sel=0.28704 rkl_all=0.28704 fkl_sel=0.36711 elapsed=377s
+[16:11:35] step 25/400 loss_sel=0.27333 rkl_sel=0.27333 rkl_all=0.27333 fkl_sel=0.35478 elapsed=472s
+[16:13:10] step 30/400 loss_sel=0.26105 rkl_sel=0.26105 rkl_all=0.26105 fkl_sel=0.34277 elapsed=566s
+[16:14:44] step 35/400 loss_sel=0.24923 rkl_sel=0.24923 rkl_all=0.24923 fkl_sel=0.33021 elapsed=660s
+[16:16:18] step 40/400 loss_sel=0.23684 rkl_sel=0.23684 rkl_all=0.23684 fkl_sel=0.31710 elapsed=755s
+[16:17:53] step 45/400 loss_sel=0.22394 rkl_sel=0.22394 rkl_all=0.22394 fkl_sel=0.30267 elapsed=849s
+[16:19:27] step 50/400 loss_sel=0.21178 rkl_sel=0.21178 rkl_all=0.21178 fkl_sel=0.29024 elapsed=944s
+[16:21:02] step 55/400 loss_sel=0.20016 rkl_sel=0.20016 rkl_all=0.20016 fkl_sel=0.27866 elapsed=1038s
+[16:22:36] step 60/400 loss_sel=0.18840 rkl_sel=0.18840 rkl_all=0.18840 fkl_sel=0.26765 elapsed=1132s
+[16:24:10] step 65/400 loss_sel=0.17757 rkl_sel=0.17757 rkl_all=0.17757 fkl_sel=0.25838 elapsed=1227s
+[16:25:45] step 70/400 loss_sel=0.16777 rkl_sel=0.16777 rkl_all=0.16777 fkl_sel=0.24854 elapsed=1321s
+[16:27:19] step 75/400 loss_sel=0.15899 rkl_sel=0.15899 rkl_all=0.15899 fkl_sel=0.24070 elapsed=1415s
+[16:28:53] step 80/400 loss_sel=0.15153 rkl_sel=0.15153 rkl_all=0.15153 fkl_sel=0.23363 elapsed=1509s
+[16:30:28] step 85/400 loss_sel=0.14498 rkl_sel=0.14498 rkl_all=0.14498 fkl_sel=0.22728 elapsed=1604s
+[16:32:02] step 90/400 loss_sel=0.13975 rkl_sel=0.13975 rkl_all=0.13975 fkl_sel=0.22257 elapsed=1698s
+[16:33:36] step 95/400 loss_sel=0.13545 rkl_sel=0.13545 rkl_all=0.13545 fkl_sel=0.21964 elapsed=1792s
+[16:35:10] step 100/400 loss_sel=0.13157 rkl_sel=0.13157 rkl_all=0.13157 fkl_sel=0.21670 elapsed=1887s
+[16:35:10] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0100
+[16:36:47] step 105/400 loss_sel=0.12813 rkl_sel=0.12813 rkl_all=0.12813 fkl_sel=0.21330 elapsed=1983s
+[16:38:21] step 110/400 loss_sel=0.12523 rkl_sel=0.12523 rkl_all=0.12523 fkl_sel=0.21072 elapsed=2077s
+[16:39:55] step 115/400 loss_sel=0.12257 rkl_sel=0.12257 rkl_all=0.12257 fkl_sel=0.20841 elapsed=2171s
+[16:41:29] step 120/400 loss_sel=0.12011 rkl_sel=0.12011 rkl_all=0.12011 fkl_sel=0.20640 elapsed=2266s
+[16:41:29] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0120
+[16:43:05] step 125/400 loss_sel=0.11783 rkl_sel=0.11783 rkl_all=0.11783 fkl_sel=0.20376 elapsed=2362s
+[16:44:40] step 130/400 loss_sel=0.11573 rkl_sel=0.11573 rkl_all=0.11573 fkl_sel=0.20154 elapsed=2456s
+[16:46:14] step 135/400 loss_sel=0.11375 rkl_sel=0.11375 rkl_all=0.11375 fkl_sel=0.20011 elapsed=2550s
+[16:47:48] step 140/400 loss_sel=0.11175 rkl_sel=0.11175 rkl_all=0.11175 fkl_sel=0.19822 elapsed=2644s
+[16:47:48] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0140
+[16:49:24] step 145/400 loss_sel=0.10970 rkl_sel=0.10970 rkl_all=0.10970 fkl_sel=0.19663 elapsed=2741s
+[16:50:59] step 150/400 loss_sel=0.10799 rkl_sel=0.10799 rkl_all=0.10799 fkl_sel=0.19460 elapsed=2835s
+[16:52:33] step 155/400 loss_sel=0.10635 rkl_sel=0.10635 rkl_all=0.10635 fkl_sel=0.19322 elapsed=2929s
+[16:54:07] step 160/400 loss_sel=0.10469 rkl_sel=0.10469 rkl_all=0.10469 fkl_sel=0.19183 elapsed=3024s
+[16:54:07] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0160
+[16:55:44] step 165/400 loss_sel=0.10316 rkl_sel=0.10316 rkl_all=0.10316 fkl_sel=0.19062 elapsed=3120s
+[16:57:18] step 170/400 loss_sel=0.10167 rkl_sel=0.10167 rkl_all=0.10167 fkl_sel=0.18918 elapsed=3214s
+[16:58:52] step 175/400 loss_sel=0.10042 rkl_sel=0.10042 rkl_all=0.10042 fkl_sel=0.18786 elapsed=3308s
+[17:00:26] step 180/400 loss_sel=0.09911 rkl_sel=0.09911 rkl_all=0.09911 fkl_sel=0.18666 elapsed=3403s
+[17:00:26] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0180
+[17:02:02] step 185/400 loss_sel=0.09773 rkl_sel=0.09773 rkl_all=0.09773 fkl_sel=0.18535 elapsed=3499s
+[17:03:37] step 190/400 loss_sel=0.09656 rkl_sel=0.09656 rkl_all=0.09656 fkl_sel=0.18450 elapsed=3593s
+[17:05:11] step 195/400 loss_sel=0.09534 rkl_sel=0.09534 rkl_all=0.09534 fkl_sel=0.18318 elapsed=3687s
+[17:06:45] step 200/400 loss_sel=0.09419 rkl_sel=0.09419 rkl_all=0.09419 fkl_sel=0.18217 elapsed=3782s
+[17:06:45] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0200
+[17:08:22] step 205/400 loss_sel=0.09305 rkl_sel=0.09305 rkl_all=0.09305 fkl_sel=0.18105 elapsed=3878s
+[17:09:56] step 210/400 loss_sel=0.09201 rkl_sel=0.09201 rkl_all=0.09201 fkl_sel=0.17981 elapsed=3972s
+[17:11:30] step 215/400 loss_sel=0.09109 rkl_sel=0.09109 rkl_all=0.09109 fkl_sel=0.17888 elapsed=4067s
+[17:13:05] step 220/400 loss_sel=0.09016 rkl_sel=0.09016 rkl_all=0.09016 fkl_sel=0.17784 elapsed=4161s
+[17:13:05] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0220
+[17:14:41] step 225/400 loss_sel=0.08927 rkl_sel=0.08927 rkl_all=0.08927 fkl_sel=0.17655 elapsed=4257s
+[17:16:15] step 230/400 loss_sel=0.08832 rkl_sel=0.08832 rkl_all=0.08832 fkl_sel=0.17552 elapsed=4351s
+[17:17:49] step 235/400 loss_sel=0.08752 rkl_sel=0.08752 rkl_all=0.08752 fkl_sel=0.17437 elapsed=4446s
+[17:19:24] step 240/400 loss_sel=0.08668 rkl_sel=0.08668 rkl_all=0.08668 fkl_sel=0.17420 elapsed=4540s
+[17:19:24] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0240
+[17:21:00] step 245/400 loss_sel=0.08596 rkl_sel=0.08596 rkl_all=0.08596 fkl_sel=0.17329 elapsed=4636s
+[17:22:34] step 250/400 loss_sel=0.08524 rkl_sel=0.08524 rkl_all=0.08524 fkl_sel=0.17284 elapsed=4730s
+[17:24:08] step 255/400 loss_sel=0.08453 rkl_sel=0.08453 rkl_all=0.08453 fkl_sel=0.17126 elapsed=4825s
+[17:25:43] step 260/400 loss_sel=0.08380 rkl_sel=0.08380 rkl_all=0.08380 fkl_sel=0.17050 elapsed=4919s
+[17:25:43] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0260
+[17:27:19] step 265/400 loss_sel=0.08308 rkl_sel=0.08308 rkl_all=0.08308 fkl_sel=0.16971 elapsed=5015s
+[17:28:53] step 270/400 loss_sel=0.08239 rkl_sel=0.08239 rkl_all=0.08239 fkl_sel=0.16914 elapsed=5109s
+[17:30:27] step 275/400 loss_sel=0.08179 rkl_sel=0.08179 rkl_all=0.08179 fkl_sel=0.16857 elapsed=5204s
+[17:32:02] step 280/400 loss_sel=0.08123 rkl_sel=0.08123 rkl_all=0.08123 fkl_sel=0.16734 elapsed=5298s
+[17:32:02] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0280
+[17:33:38] step 285/400 loss_sel=0.08054 rkl_sel=0.08054 rkl_all=0.08054 fkl_sel=0.16664 elapsed=5394s
+[17:35:12] step 290/400 loss_sel=0.07999 rkl_sel=0.07999 rkl_all=0.07999 fkl_sel=0.16571 elapsed=5488s
+[17:36:46] step 295/400 loss_sel=0.07931 rkl_sel=0.07931 rkl_all=0.07931 fkl_sel=0.16517 elapsed=5582s
+[17:38:20] step 300/400 loss_sel=0.07875 rkl_sel=0.07875 rkl_all=0.07875 fkl_sel=0.16480 elapsed=5677s
+[17:38:20] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0300
+[17:39:57] step 305/400 loss_sel=0.07824 rkl_sel=0.07824 rkl_all=0.07824 fkl_sel=0.16379 elapsed=5773s
+[17:41:31] step 310/400 loss_sel=0.07764 rkl_sel=0.07764 rkl_all=0.07764 fkl_sel=0.16281 elapsed=5867s
+[17:43:06] step 315/400 loss_sel=0.07701 rkl_sel=0.07701 rkl_all=0.07701 fkl_sel=0.16225 elapsed=5962s
+[17:44:40] step 320/400 loss_sel=0.07654 rkl_sel=0.07654 rkl_all=0.07654 fkl_sel=0.16177 elapsed=6056s
+[17:44:40] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0320
+[17:46:16] step 325/400 loss_sel=0.07599 rkl_sel=0.07599 rkl_all=0.07599 fkl_sel=0.16104 elapsed=6152s
+[17:47:50] step 330/400 loss_sel=0.07540 rkl_sel=0.07540 rkl_all=0.07540 fkl_sel=0.16015 elapsed=6247s
+[17:49:25] step 335/400 loss_sel=0.07494 rkl_sel=0.07494 rkl_all=0.07494 fkl_sel=0.15959 elapsed=6341s
+[17:50:59] step 340/400 loss_sel=0.07450 rkl_sel=0.07450 rkl_all=0.07450 fkl_sel=0.15876 elapsed=6435s
+[17:50:59] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0340
+[17:52:35] step 345/400 loss_sel=0.07383 rkl_sel=0.07383 rkl_all=0.07383 fkl_sel=0.15833 elapsed=6531s
+[17:54:09] step 350/400 loss_sel=0.07342 rkl_sel=0.07342 rkl_all=0.07342 fkl_sel=0.15781 elapsed=6626s
+[17:55:44] step 355/400 loss_sel=0.07289 rkl_sel=0.07289 rkl_all=0.07289 fkl_sel=0.15694 elapsed=6720s
+[17:57:18] step 360/400 loss_sel=0.07241 rkl_sel=0.07241 rkl_all=0.07241 fkl_sel=0.15621 elapsed=6814s
+[17:57:18] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0360
+[17:58:54] step 365/400 loss_sel=0.07174 rkl_sel=0.07174 rkl_all=0.07174 fkl_sel=0.15583 elapsed=6910s
+[18:00:28] step 370/400 loss_sel=0.07122 rkl_sel=0.07122 rkl_all=0.07122 fkl_sel=0.15512 elapsed=7005s
+[18:02:03] step 375/400 loss_sel=0.07079 rkl_sel=0.07079 rkl_all=0.07079 fkl_sel=0.15421 elapsed=7099s
+[18:03:37] step 380/400 loss_sel=0.07036 rkl_sel=0.07036 rkl_all=0.07036 fkl_sel=0.15401 elapsed=7193s
+[18:03:37] saving snapshot to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0380
+[18:05:14] step 385/400 loss_sel=0.06999 rkl_sel=0.06999 rkl_all=0.06999 fkl_sel=0.15337 elapsed=7290s
+[18:06:48] step 390/400 loss_sel=0.06954 rkl_sel=0.06954 rkl_all=0.06954 fkl_sel=0.15255 elapsed=7384s
+[18:08:22] step 395/400 loss_sel=0.06919 rkl_sel=0.06919 rkl_all=0.06919 fkl_sel=0.15275 elapsed=7478s
+[18:09:56] step 400/400 loss_sel=0.06866 rkl_sel=0.06866 rkl_all=0.06866 fkl_sel=0.15147 elapsed=7573s
+[18:09:56] saving checkpoint to /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0400
+[18:09:59] done; out=/content/outputs/fixedtraj_curve400_20261207/rklarm/train
