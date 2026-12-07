@@ -2,10 +2,10 @@
 # Push fixedtraj_curve results from the Colab VM back to opd_test.
 #
 # Copies the small artifacts (per-checkpoint summaries, curve.csv/json,
-# metrics, config, logs) into colab_results/fixedtraj_curve_20261206/
-# inside the repo clone, commits and pushes to main.  The per-sample
-# generation dumps (<bench>.jsonl, tens of MB per checkpoint) are NOT
-# pushed -- only summaries and log tails.
+# metrics, config, logs) into colab_results/<result-dir-name>/ inside
+# the repo clone, commits and pushes to main.  The per-sample generation
+# dumps (<bench>.jsonl, tens of MB per checkpoint) are NOT pushed --
+# only summaries and log tails.
 #
 # Requires GITHUB_TOKEN in the environment (Colab secret or getpass
 # cell).  Safe to re-run at any time: only new/changed files are
@@ -17,10 +17,10 @@ set -uo pipefail
 
 REPO=${REPO:-/content/OPSD_OnPolicyDistillation}
 RESULT_DIR=${RESULT_DIR:-/content/outputs/fixedtraj_curve_20261206}
-STAMP=20261206
-DEST_REL="colab_results/fixedtraj_curve_${STAMP}"
+DEST_REL="colab_results/$(basename "$RESULT_DIR")"
 BRANCH=${BRANCH:-main}
 PYTHON=${PYTHON:-/content/verl_env/bin/python}
+export DEST_REL
 
 if [ -z "${GITHUB_TOKEN:-}" ]; then
     echo "[push] GITHUB_TOKEN not set -- skip (results stay on VM disk only)"
@@ -64,9 +64,10 @@ if git diff --cached --quiet; then
 fi
 
 SUMMARY=$("$PYTHON" - <<'PY' 2>/dev/null || true
+import os
 import pathlib
 
-root = pathlib.Path("colab_results/fixedtraj_curve_20261206/eval")
+root = pathlib.Path(os.environ.get("DEST_REL", ""), "eval")
 parts = []
 if root.is_dir():
     for arm_dir in sorted(p for p in root.iterdir() if p.is_dir()):
@@ -76,7 +77,7 @@ if root.is_dir():
 print("; ".join(parts) or "no points yet")
 PY
 )
-git commit -m "Results: fixedtraj_curve_${STAMP} $(date '+%F %T') -- ${SUMMARY:-partial}
+git commit -m "Results: $(basename "$RESULT_DIR") $(date '+%F %T') -- ${SUMMARY:-partial}
 
 Co-Authored-By: Claude Code <noreply@anthropic.com>"
 
