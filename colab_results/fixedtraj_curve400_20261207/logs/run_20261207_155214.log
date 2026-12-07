@@ -1,0 +1,13 @@
+=== fixed-trajectory 400-step curve (len growth watch) ===
+Mon Dec  7 03:52:14 PM UTC 2026
+repo     : /content/OPSD_OnPolicyDistillation
+gpu      : GPU 0: NVIDIA RTX PRO 6000 Blackwell Server Edition (UUID: GPU-d9635a8c-7c2e-e556-7828-a86bd8460d90) (97887 MiB)
+data     : /content/OPSD_OnPolicyDistillation/colab_data/multiquery_fixed_20261109/teacher_logp.jsonl
+arms     : rkl | steps=400 lr=3e-6 bs=64 seed=0
+snapshots: 100,120,140,160,180,200,220,240,260,280,300,320,340,360,380 + step_0400
+eval     : aime24 aime25 amc23 | n=4 | T=1.0 p=1.0 k=-1
+out      : /content/outputs/fixedtraj_curve400_20261207/eval (VM disk, printed here -- no Drive)
+=============================================
+[disk] /content free: 207G (snapshots 16 x ~4G + headroom -> need 84G)
+[eval] base step_000: /content/models/Qwen3-1.7B
+[curve] base  step_000  macro=0.2271  aime24=0.1333 aime25=0.0917 amc23=0.4562  len24/25/23=2484/2016/1479
