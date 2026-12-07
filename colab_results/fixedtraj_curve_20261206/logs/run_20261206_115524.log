@@ -10,3 +10,53 @@ out      : /content/outputs/fixedtraj_curve_20261206/eval (VM disk, printed here
 [disk] /content free: 207G (need ~45G per arm with snapshots)
 [eval] base step_000: /content/models/Qwen3-1.7B
 [curve] base  step_000  macro=0.1938  aime24=0.1167 aime25=0.1083 amc23=0.3563  pass=0.3527777777777778
+[main 139149f] Results: fixedtraj_curve_20261206 2026-12-06 12:06:05 -- base: step_000..step_000 (1 pts)
+ 6 files changed, 686 insertions(+)
+ create mode 100644 colab_results/fixedtraj_curve_20261206/eval/base/step_000/aime24_summary.json
+ create mode 100644 colab_results/fixedtraj_curve_20261206/eval/base/step_000/aime25_summary.json
+ create mode 100644 colab_results/fixedtraj_curve_20261206/eval/base/step_000/all_summary.json
+ create mode 100644 colab_results/fixedtraj_curve_20261206/eval/base/step_000/amc23_summary.json
+ create mode 100644 colab_results/fixedtraj_curve_20261206/logs/base_step000_eval.log
+ create mode 100644 colab_results/fixedtraj_curve_20261206/logs/run_20261206_115524.log
+To https://github.com/haha916/opd_test.git
+   a09d002..139149f  HEAD -> main
+[push] OK -> colab_results/fixedtraj_curve_20261206
+
+>>> TRAIN arm=rkl (steps=100 lr=3e-6 bs=64 seed=0)
+
+>>> EVAL arm=rkl (base + steps 10..100)
+[eval] rkl step_010: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0010
+[curve] rkl  step_010  macro=0.2549  aime24=0.1750 aime25=0.1083 amc23=0.4813  pass=0.4055555555555556
+[eval] rkl step_020: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0020
+[curve] rkl  step_020  macro=0.2778  aime24=0.1917 aime25=0.1417 amc23=0.5000  pass=0.3972222222222222
+[eval] rkl step_030: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0030
+[curve] rkl  step_030  macro=0.3368  aime24=0.2917 aime25=0.1000 amc23=0.6188  pass=0.49722222222222223
+[eval] rkl step_040: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0040
+[curve] rkl  step_040  macro=0.3833  aime24=0.2833 aime25=0.1917 amc23=0.6750  pass=0.5583333333333333
+[eval] rkl step_050: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0050
+[curve] rkl  step_050  macro=0.4368  aime24=0.3500 aime25=0.2417 amc23=0.7188  pass=0.6333333333333333
+[eval] rkl step_060: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0060
+[curve] rkl  step_060  macro=0.4472  aime24=0.3583 aime25=0.2833 amc23=0.7000  pass=0.6305555555555555
+[eval] rkl step_070: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0070
+[curve] rkl  step_070  macro=0.4514  aime24=0.3667 aime25=0.2500 amc23=0.7375  pass=0.6638888888888889
+[eval] rkl step_080: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0080
+[curve] rkl  step_080  macro=0.4757  aime24=0.4167 aime25=0.2667 amc23=0.7438  pass=0.6805555555555555
+[eval] rkl step_090: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0090
+[curve] rkl  step_090  macro=0.5146  aime24=0.4417 aime25=0.3083 amc23=0.7937  pass=0.6944444444444443
+[eval] rkl step_100: /content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0100
+[curve] rkl  step_100  macro=0.5208  aime24=0.4750 aime25=0.3250 amc23=0.7625  pass=0.7027777777777778
+
+>>> CURVE arm=rkl (all evaluated points)
+      tag   macro  aime24  aime25   amc23    pass
+ step_000  0.1938  0.1167  0.1083  0.3563  0.3528
+ step_010  0.2549  0.1750  0.1083  0.4813  0.4056
+ step_020  0.2778  0.1917  0.1417  0.5000  0.3972
+ step_030  0.3368  0.2917  0.1000  0.6188  0.4972
+ step_040  0.3833  0.2833  0.1917  0.6750  0.5583
+ step_050  0.4368  0.3500  0.2417  0.7188  0.6333
+ step_060  0.4472  0.3583  0.2833  0.7000  0.6306
+ step_070  0.4514  0.3667  0.2500  0.7375  0.6639
+ step_080  0.4757  0.4167  0.2667  0.7438  0.6806
+ step_090  0.5146  0.4417  0.3083  0.7937  0.6944
+ step_100  0.5208  0.4750  0.3250  0.7625  0.7028
+[collect] wrote /content/outputs/fixedtraj_curve_20261206/eval/rkl/curve.csv

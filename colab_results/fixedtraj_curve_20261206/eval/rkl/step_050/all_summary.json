@@ -1,0 +1,45 @@
+{
+  "tag": "step_050",
+  "model_path": "/content/outputs/fixedtraj_curve_20261206/rklarm/train/step_0050",
+  "benchmarks": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": -1,
+  "seed": null,
+  "tokenizer_path": "/content/models/Qwen3-1.7B",
+  "prompt_mode": "tokens",
+  "enable_thinking": false,
+  "record_logprobs": false,
+  "macro_acc_mean": 0.4368055555555555,
+  "macro_pass_n": 0.6333333333333333,
+  "per_bench": {
+    "aime24": {
+      "acc_mean": 0.35,
+      "pass_n": 0.5666666666666667,
+      "boxed_rate": 0.975,
+      "trunc_rate": 0.025,
+      "avg_response_tokens": 11838.05,
+      "mean_logp": null
+    },
+    "aime25": {
+      "acc_mean": 0.24166666666666667,
+      "pass_n": 0.43333333333333335,
+      "boxed_rate": 0.9916666666666667,
+      "trunc_rate": 0.016666666666666666,
+      "avg_response_tokens": 10816.433333333332,
+      "mean_logp": null
+    },
+    "amc23": {
+      "acc_mean": 0.71875,
+      "pass_n": 0.9,
+      "boxed_rate": 0.99375,
+      "trunc_rate": 0.00625,
+      "avg_response_tokens": 4693.68125,
+      "mean_logp": null
+    }
+  }
+}
