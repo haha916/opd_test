@@ -47,3 +47,15 @@ To https://github.com/haha916/opd_test.git
 [push] OK -> colab_results/fixedtraj_curve400_20261207
 [eval] rkl step_120: /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0120
 [curve] rkl  step_120  macro=0.5264  aime24=0.4833 aime25=0.3333 amc23=0.7625  len24/25/23=17387/17090/7985
+[main 78f0a63] Results: fixedtraj_curve400_20261207 2026-12-07 22:08:44 -- base: step_000..step_000 (1 pts); rkl: step_000..step_120 (3 pts)
+ 6 files changed, 695 insertions(+)
+ create mode 100644 colab_results/fixedtraj_curve400_20261207/eval/rkl/step_120/aime24_summary.json
+ create mode 100644 colab_results/fixedtraj_curve400_20261207/eval/rkl/step_120/aime25_summary.json
+ create mode 100644 colab_results/fixedtraj_curve400_20261207/eval/rkl/step_120/all_summary.json
+ create mode 100644 colab_results/fixedtraj_curve400_20261207/eval/rkl/step_120/amc23_summary.json
+ create mode 100644 colab_results/fixedtraj_curve400_20261207/logs/rkl_step_120_eval.log
+To https://github.com/haha916/opd_test.git
+   7e2233c..78f0a63  HEAD -> main
+[push] OK -> colab_results/fixedtraj_curve400_20261207
+[eval] rkl step_140: /content/outputs/fixedtraj_curve400_20261207/rklarm/train/step_0140
+[curve] rkl  step_140  macro=0.4868  aime24=0.4083 aime25=0.2833 amc23=0.7688  len24/25/23=17249/17043/7855
