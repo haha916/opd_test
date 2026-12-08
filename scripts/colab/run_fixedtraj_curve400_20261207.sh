@@ -90,7 +90,7 @@ EVAL_GPU_MEM_UTIL=${EVAL_GPU_MEM_UTIL:-0.85}
 EVAL_MAX_NUM_SEQS=${EVAL_MAX_NUM_SEQS:-12}
 
 VRAM_MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 || true)
-echo "=== fixed-trajectory 400-step curve (len growth watch) ==="
+echo "=== fixed-trajectory ${STEPS}-step curve (len growth watch) ==="
 date
 echo "repo     : $REPO_ROOT"
 echo "gpu      : $(nvidia-smi -L 2>/dev/null | head -1) (${VRAM_MIB:-?} MiB)"
