@@ -1,0 +1,45 @@
+{
+  "tag": "step_140",
+  "model_path": "/content/outputs/fixedtraj_curve260_fkl_20261208/fklarm/train/step_0140",
+  "benchmarks": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": -1,
+  "seed": null,
+  "tokenizer_path": "/content/models/Qwen3-1.7B",
+  "prompt_mode": "tokens",
+  "enable_thinking": false,
+  "record_logprobs": false,
+  "macro_acc_mean": 0.5479166666666667,
+  "macro_pass_n": 0.7055555555555556,
+  "per_bench": {
+    "aime24": {
+      "acc_mean": 0.48333333333333334,
+      "pass_n": 0.7,
+      "boxed_rate": 0.8166666666666667,
+      "trunc_rate": 0.21666666666666667,
+      "avg_response_tokens": 18517.933333333334,
+      "mean_logp": null
+    },
+    "aime25": {
+      "acc_mean": 0.3416666666666667,
+      "pass_n": 0.4666666666666667,
+      "boxed_rate": 0.8333333333333334,
+      "trunc_rate": 0.18333333333333332,
+      "avg_response_tokens": 17313.558333333334,
+      "mean_logp": null
+    },
+    "amc23": {
+      "acc_mean": 0.81875,
+      "pass_n": 0.95,
+      "boxed_rate": 0.94375,
+      "trunc_rate": 0.0625,
+      "avg_response_tokens": 9273.36875,
+      "mean_logp": null
+    }
+  }
+}
