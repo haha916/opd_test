@@ -1,0 +1,45 @@
+{
+  "tag": "step_000",
+  "model_path": "/content/models/Qwen3-1.7B",
+  "benchmarks": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": -1,
+  "seed": null,
+  "tokenizer_path": "/content/models/Qwen3-1.7B",
+  "prompt_mode": "tokens",
+  "enable_thinking": false,
+  "record_logprobs": false,
+  "macro_acc_mean": 0.22847222222222222,
+  "macro_pass_n": 0.39444444444444443,
+  "per_bench": {
+    "aime24": {
+      "acc_mean": 0.125,
+      "pass_n": 0.26666666666666666,
+      "boxed_rate": 1.0,
+      "trunc_rate": 0.0,
+      "avg_response_tokens": 2376.125,
+      "mean_logp": null
+    },
+    "aime25": {
+      "acc_mean": 0.09166666666666666,
+      "pass_n": 0.16666666666666666,
+      "boxed_rate": 1.0,
+      "trunc_rate": 0.0,
+      "avg_response_tokens": 2047.05,
+      "mean_logp": null
+    },
+    "amc23": {
+      "acc_mean": 0.46875,
+      "pass_n": 0.75,
+      "boxed_rate": 1.0,
+      "trunc_rate": 0.0,
+      "avg_response_tokens": 1426.125,
+      "mean_logp": null
+    }
+  }
+}

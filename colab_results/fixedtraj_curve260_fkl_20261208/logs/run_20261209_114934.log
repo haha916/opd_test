@@ -1,0 +1,13 @@
+=== fixed-trajectory 260-step curve (len growth watch) ===
+Wed Dec  9 11:49:34 AM UTC 2026
+repo     : /content/OPSD_OnPolicyDistillation
+gpu      : GPU 0: NVIDIA A100-SXM4-40GB (UUID: GPU-75f6e671-120f-e8f5-b059-df0ae4cb9537) (40960 MiB)
+data     : /content/OPSD_OnPolicyDistillation/colab_data/multiquery_fixed_20261109/teacher_logp.jsonl
+arms     : fkl | steps=260 lr=3e-6 bs=64 seed=0
+snapshots: 100,120,140,160,180,200,220,240 + step_0260
+eval     : aime24 aime25 amc23 | n=4 | T=1.0 p=1.0 k=-1
+out      : /content/outputs/fixedtraj_curve260_fkl_20261208/eval (VM disk, printed here -- no Drive)
+=============================================
+[disk] /content free: 207G (snapshots 9 x ~4G + headroom -> need 56G)
+[eval] base step_000: /content/models/Qwen3-1.7B
+[curve] base  step_000  macro=0.2285  aime24=0.1250 aime25=0.0917 amc23=0.4688  len24/25/23=2376/2047/1426
