@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/stuck_context_verification_20261116/stuck_only/step_0200",
+  "flag": "stuck",
+  "n_selected": 1962,
+  "n_computed": 1962,
+  "rkl_mean": 2.086940050125122,
+  "rkl_median": 1.5358749628067017,
+  "elapsed_s": 70.62133526802063
+}

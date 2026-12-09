@@ -1,0 +1,62 @@
+{
+  "seed": 20261205,
+  "per_quadrant": 190,
+  "lo_mass_floor": 0.01,
+  "probe_coverage": 18963,
+  "hi_total": 760,
+  "lo_total": 760,
+  "composition": [
+    {
+      "quadrant": "HH",
+      "hi_n": 190,
+      "hi_mass_min": 0.7382858395576477,
+      "hi_mass_median": 0.7807354629039764,
+      "hi_strata": {
+        "match=0,other": 79,
+        "match=0,trained": 0,
+        "match=1,other": 111,
+        "match=1,trained": 0
+      },
+      "lo_n": 190
+    },
+    {
+      "quadrant": "HL",
+      "hi_n": 190,
+      "hi_mass_min": 0.54444420337677,
+      "hi_mass_median": 0.6477213501930237,
+      "hi_strata": {
+        "match=0,other": 102,
+        "match=0,trained": 53,
+        "match=1,other": 27,
+        "match=1,trained": 8
+      },
+      "lo_n": 190
+    },
+    {
+      "quadrant": "LH",
+      "hi_n": 190,
+      "hi_mass_min": 0.9027972221374512,
+      "hi_mass_median": 0.9516282081604004,
+      "hi_strata": {
+        "match=0,other": 55,
+        "match=0,trained": 5,
+        "match=1,other": 127,
+        "match=1,trained": 3
+      },
+      "lo_n": 190
+    },
+    {
+      "quadrant": "LL",
+      "hi_n": 190,
+      "hi_mass_min": 0.9684434533119202,
+      "hi_mass_median": 0.9868487119674683,
+      "hi_strata": {
+        "match=0,other": 48,
+        "match=0,trained": 0,
+        "match=1,other": 142,
+        "match=1,trained": 0
+      },
+      "lo_n": 190
+    }
+  ]
+}

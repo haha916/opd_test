@@ -1,0 +1,24 @@
+{
+  "positions_npz": "tasks/balanced_quadrants_20261128/pool_positions.npz",
+  "data": "outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+  "selected": "tasks/balanced_quadrants_20261128/selected_64.json",
+  "n_positions": 86803,
+  "pool_positions": 86803,
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl": 0.36002758145332336,
+      "fkl": 0.4231819212436676,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "hh_rkl": {
+      "path": "outputs/bal_quad_20261128/hh_rkl/train/step_0200",
+      "rkl": 0.2206704020500183,
+      "fkl": 0.2593342959880829,
+      "rkl_reduction": 0.38707362041753,
+      "fkl_reduction": 0.3871801157621794
+    }
+  },
+  "elapsed_s": 658.9711394309998
+}

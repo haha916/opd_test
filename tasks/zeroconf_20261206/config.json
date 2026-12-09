@@ -1,0 +1,16 @@
+{
+  "arms": {
+    "ZC-RKL": {
+      "model": "zeroconf_rkl",
+      "flag": "zeroconf_760",
+      "loss": "rkl",
+      "quadrant": "MIX"
+    },
+    "ZC-FKL": {
+      "model": "zeroconf_fkl",
+      "flag": "zeroconf_760",
+      "loss": "fkl",
+      "quadrant": "MIX"
+    }
+  }
+}

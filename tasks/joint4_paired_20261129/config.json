@@ -1,0 +1,8 @@
+{
+  "arms": {
+    "HL-RKL": {"model": "hl_rkl", "flag": "bal_joint4_HL", "loss": "rkl", "quadrant": "HL"},
+    "HL-FKL": {"model": "hl_fkl", "flag": "bal_joint4_HL", "loss": "fkl", "quadrant": "HL"},
+    "LH-RKL": {"model": "lh_rkl", "flag": "bal_joint4_LH", "loss": "rkl", "quadrant": "LH"},
+    "LH-FKL": {"model": "lh_fkl", "flag": "bal_joint4_LH", "loss": "fkl", "quadrant": "LH"}
+  }
+}

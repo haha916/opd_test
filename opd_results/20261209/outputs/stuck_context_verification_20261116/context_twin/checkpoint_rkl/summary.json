@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/stuck_context_verification_20261116/context_twin/step_0200",
+  "flag": "context_merged",
+  "n_selected": 3038,
+  "n_computed": 3038,
+  "rkl_mean": 2.057846784591675,
+  "rkl_median": 1.557100534439087,
+  "elapsed_s": 70.75950717926025
+}

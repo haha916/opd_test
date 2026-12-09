@@ -1,0 +1,176 @@
+{
+  "task": "sum_rkl_fkl_20261203",
+  "parent_task": "lh_rand_ctrl_20261203",
+  "positions_npz": "tasks/lh_rand_ctrl_20261203/positions_lh_rand.npz",
+  "common_flag": "mix_common_760",
+  "n_common": 760,
+  "quadrants": {
+    "HL": {
+      "flag": "mix_hl_380",
+      "n": 380
+    },
+    "LH": {
+      "flag": "mix_lh_380",
+      "n": 380
+    }
+  },
+  "arms": {
+    "benefit": {
+      "model": "benefit",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_benefit",
+      "loss": "mixed",
+      "assignment": "HL->RKL, LH->FKL",
+      "counts": {
+        "HL_rkl": 380,
+        "HL_fkl": 0,
+        "LH_rkl": 0,
+        "LH_fkl": 380
+      }
+    },
+    "reverse": {
+      "model": "reverse",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_reverse",
+      "loss": "mixed",
+      "assignment": "HL->FKL, LH->RKL",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 380,
+        "LH_fkl": 0
+      }
+    },
+    "half": {
+      "model": "half",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_half",
+      "loss": "mixed",
+      "assignment": "within each quadrant, random half FKL",
+      "counts": {
+        "HL_rkl": 190,
+        "HL_fkl": 190,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      }
+    },
+    "double_fkl": {
+      "model": "double_fkl",
+      "flag": "mix_common_760",
+      "fkl_flag": null,
+      "loss": "fkl",
+      "assignment": "HL->FKL, LH->FKL (all 760 FKL)",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 0,
+        "LH_fkl": 380
+      },
+      "purpose": "one-variable comparisons: double_fkl-benefit isolates HL RKL->FKL (LH fixed FKL); double_fkl-reverse isolates LH RKL->FKL (HL fixed FKL)"
+    },
+    "lh_rule": {
+      "model": "lh_rule",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rule",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH high pT(student top1)->RKL, low pT->FKL",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      },
+      "purpose": "round-2 rule test: does teacher support for the student top1 predict the cross-quadrant benefit of RKL, with HL fixed FKL"
+    },
+    "lh_rule_rev": {
+      "model": "lh_rule_rev",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rule_rev",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH high pT(student top1)->FKL, low pT->RKL",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      },
+      "purpose": "paired control for lh_rule: same 190/190 split, reversed direction"
+    },
+    "lh_rand_s1": {
+      "model": "lh_rand_s1",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rand_s1",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH random 190 RKL / 190 FKL (mask seed 20261204)",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      },
+      "purpose": "round-3 random control: does ANY 190-position RKL subset recover what the p_T rule selects, or is the rule's specific split doing the work"
+    },
+    "lh_rand_s2": {
+      "model": "lh_rand_s2",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rand_s2",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH random 190 RKL / 190 FKL (mask seed 20261205)",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      },
+      "purpose": "round-3 random control: does ANY 190-position RKL subset recover what the p_T rule selects, or is the rule's specific split doing the work"
+    },
+    "lh_rand_s3": {
+      "model": "lh_rand_s3",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rand_s3",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH random 190 RKL / 190 FKL (mask seed 20261206)",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      },
+      "purpose": "round-3 random control: does ANY 190-position RKL subset recover what the p_T rule selects, or is the rule's specific split doing the work"
+    },
+    "sum_rkl_fkl": {
+      "model": "sum_rkl_fkl",
+      "flag": "mix_common_760",
+      "fkl_flag": null,
+      "loss": "rkl_fkl",
+      "fkl_alpha": 1.0,
+      "assignment": "every one of the 760 positions gets RKL + FKL (plain sum)",
+      "counts": {
+        "HL_rkl": 380,
+        "HL_fkl": 380,
+        "LH_rkl": 380,
+        "LH_fkl": 380
+      },
+      "purpose": "round-4: both divergences at every position; sum_rkl_fkl - double_fkl isolates adding RKL everywhere on top of all-FKL"
+    }
+  },
+  "training": {
+    "steps": 200,
+    "lr": 3e-06,
+    "batch_size": 64,
+    "seed": 0,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "max_response": 7168,
+    "segment": 2048,
+    "chunk": 128
+  },
+  "pre_registered": {
+    "check1_vs_double_fkl": "sum - double_fkl：在 760 点全 FKL 上再加 RKL，heldout/teacher total 与分象限 Δ 是涨还是跌（方向 trade-off 的直接检验）",
+    "check2_metric_specialization": "teacher 轨迹上 sum 臂是否同时拿到 RKL 与 FKL 改善，还是被某一侧主导（对照单臂的 metric 专精现象）",
+    "check3_downstream": "下游 acc@8/pass@8 与其他臂的逐题配对差；按现有检测力（CI 半宽 ±5pp）预期测不出，仅作记录",
+    "confound_loss_scale": "sum 臂的平均 loss ≈5.0，约为 double_fkl（2.73）的 1.8 倍：同 lr/步数下梯度更强。所有历史臂之间尺度本就不等（analyzer 有 loss-scale 表），比较时读该表",
+    "decision": "若 sum 在 heldout/teacher 局部也不优于 double_fkl，则'RKL 的信息量'在位置级不可加；若局部有增益，再看它是否是首个传导到下游的分配方式"
+  },
+  "mask_summary": "tasks/lh_rand_ctrl_20261203/mask_summary.json"
+}

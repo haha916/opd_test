@@ -1,0 +1,9 @@
+{
+  "checkpoint": "outputs/partial_cov_20261116/rkl_200/step_0200",
+  "flag": "partial_cov",
+  "n_selected": 3250,
+  "n_computed": 3250,
+  "rkl_mean": 0.9871693849563599,
+  "rkl_median": 0.6755121946334839,
+  "elapsed_s": 78.87465023994446
+}

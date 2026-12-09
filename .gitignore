@@ -11,3 +11,6 @@ __pycache__/
 
 # OS / editor
 .DS_Store
+
+# local secrets (never commit)
+github_token.txt

@@ -1,0 +1,24 @@
+{
+  "positions_npz": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/balanced_quadrants_20261128/pool_positions.npz",
+  "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+  "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/balanced_quadrants_20261128/selected_64.json",
+  "n_positions": 86803,
+  "pool_positions": 86803,
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl": 0.3599472641944885,
+      "fkl": 0.4241020679473877,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "ll_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_quad_20261128/ll_fkl/train/step_0200",
+      "rkl": 0.24680443108081818,
+      "fkl": 0.21198022365570068,
+      "rkl_reduction": 0.31433169346867557,
+      "fkl_reduction": 0.5001669652740338
+    }
+  },
+  "elapsed_s": 16.951242923736572
+}

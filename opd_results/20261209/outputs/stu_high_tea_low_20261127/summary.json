@@ -1,0 +1,25 @@
+{
+  "source": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/shape_arms_20261116/positions.npz",
+  "definition": "H_S>1.0, H_T<1.0, RKL1>0.2",
+  "flag": "hs_gt1_ht_lt1_rkl02",
+  "n_all": 86803,
+  "n_selected": 2250,
+  "frac_pool": 0.025920763107265876,
+  "rkl1_mean": 2.181492328643799,
+  "rkl1_median": 1.567859172821045,
+  "rkl_share": 0.1571570783853531,
+  "hs_mean": 1.367861270904541,
+  "ht_mean": 0.5898325443267822,
+  "trajectories_with_any": 64,
+  "quadrants": {
+    "hs_gt1_ht_lt1": 2307,
+    "hs_gt1_ht_ge1": 4672,
+    "hs_le1_ht_lt1": 76793,
+    "hs_le1_ht_ge1": 3031
+  },
+  "n_complement": 84553,
+  "n_complement_high_rkl": 16771,
+  "n_complement_low_rkl": 67782,
+  "overlap_broad_broad": 1455,
+  "overlap_broad_sharp": 795
+}

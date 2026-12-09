@@ -1,0 +1,63 @@
+{
+  "data_glob": "/root/autodl-tmp/OPSD_OnPolicyDistillation/scripts/colab/teacher_prefix_20261124/rollouts/teacher/*.jsonl",
+  "n_rows": 400,
+  "n_positions": 2204546,
+  "benches": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "aime24": {
+        "rkl": 0.4712294340133667,
+        "fkl": 0.3197476863861084,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "aime25": {
+        "rkl": 0.4880775213241577,
+        "fkl": 0.33335036039352417,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "amc23": {
+        "rkl": 0.4284302294254303,
+        "fkl": 0.3108997046947479,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "rkl": 0.46803486347198486,
+      "fkl": 0.32301992177963257,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "lh_rule_rev": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/lh_rule_rev/train/step_0200",
+      "aime24": {
+        "rkl": 0.47157660126686096,
+        "fkl": 0.31132715940475464,
+        "rkl_reduction": -0.0007367265888667199,
+        "fkl_reduction": 0.026334911368789793
+      },
+      "aime25": {
+        "rkl": 0.49263355135917664,
+        "fkl": 0.32400429248809814,
+        "rkl_reduction": -0.009334644264415989,
+        "fkl_reduction": 0.0280367715648871
+      },
+      "amc23": {
+        "rkl": 0.4178240895271301,
+        "fkl": 0.29137736558914185,
+        "rkl_reduction": 0.024755815929525124,
+        "fkl_reduction": 0.06279304486562245
+      },
+      "rkl": 0.4675247371196747,
+      "fkl": 0.3117128014564514,
+      "rkl_reduction": 0.0010899323792376318,
+      "fkl_reduction": 0.03500440548956291
+    }
+  },
+  "elapsed_s": 819.3023905754089
+}

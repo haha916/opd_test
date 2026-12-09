@@ -1,0 +1,30 @@
+{
+  "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+  "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/balanced_quadrants_20261128/selected_64.json",
+  "teacher_path": "/root/autodl-tmp/models/models/Qwen3-4B-Instruct-2507",
+  "models": {
+    "base": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+    "hl_rkl": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hl_rkl/train/step_0200",
+    "hl_fkl": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hl_fkl/train/step_0200",
+    "lh_rkl": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/lh_rkl/train/step_0200",
+    "lh_fkl": "/root/ckpts/bal_joint4_20261129/lh_fkl/train/step_0200",
+    "benefit": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/benefit/train/step_0200",
+    "reverse": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/reverse/train/step_0200",
+    "half": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/half/train/step_0200"
+  },
+  "n_positions": 86803,
+  "teacher_high_threshold": 1.0,
+  "compute_all": false,
+  "n_teacher_high": 7748,
+  "elapsed_sec": {
+    "teacher": 13.257577657699585,
+    "base": 4.035892009735107,
+    "hl_rkl": 4.026831865310669,
+    "hl_fkl": 4.0299999713897705,
+    "lh_rkl": 4.033755540847778,
+    "lh_fkl": 4.049312591552734,
+    "benefit": 4.017814636230469,
+    "reverse": 4.0101096630096436,
+    "half": 4.028180837631226
+  }
+}

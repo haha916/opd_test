@@ -1,0 +1,12 @@
+{
+  "args": {
+    "root": "outputs/mass_select_20261205",
+    "positions": "tasks/mass_select_20261205/positions.npz",
+    "hi_flag": "mass_hi_760",
+    "lo_flag": "mass_lo_760",
+    "out_dir": null,
+    "n_boot": 2000
+  },
+  "n_rows": 82,
+  "n_pair_rows": 6
+}

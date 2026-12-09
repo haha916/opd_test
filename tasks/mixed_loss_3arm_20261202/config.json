@@ -1,0 +1,79 @@
+{
+  "task": "mixed_loss_3arm_20261202",
+  "positions_npz": "tasks/mixed_loss_3arm_20261202/positions_mixed.npz",
+  "common_flag": "mix_common_760",
+  "n_common": 760,
+  "quadrants": {
+    "HL": {"flag": "mix_hl_380", "n": 380},
+    "LH": {"flag": "mix_lh_380", "n": 380}
+  },
+  "direction_rationale": "benefit = HL->RKL, LH->FKL, following the joint4 8-arm paired result (teacher cRKL(HL)=+0.147, cFKL(LH)=-0.249; heldout LH FKL arm also lowers RKL).",
+  "arms": {
+    "benefit": {
+      "model": "benefit",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_benefit",
+      "loss": "mixed",
+      "assignment": "HL->RKL, LH->FKL",
+      "counts": {"HL_rkl": 380, "HL_fkl": 0, "LH_rkl": 0, "LH_fkl": 380}
+    },
+    "reverse": {
+      "model": "reverse",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_reverse",
+      "loss": "mixed",
+      "assignment": "HL->FKL, LH->RKL",
+      "counts": {"HL_rkl": 0, "HL_fkl": 380, "LH_rkl": 380, "LH_fkl": 0}
+    },
+    "half": {
+      "model": "half",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_half",
+      "loss": "mixed",
+      "assignment": "within each quadrant, random half FKL",
+      "counts": {"HL_rkl": 190, "HL_fkl": 190, "LH_rkl": 190, "LH_fkl": 190}
+    },
+    "double_fkl": {
+      "model": "double_fkl",
+      "flag": "mix_common_760",
+      "fkl_flag": null,
+      "loss": "fkl",
+      "assignment": "HL->FKL, LH->FKL (all 760 FKL)",
+      "counts": {"HL_rkl": 0, "HL_fkl": 380, "LH_rkl": 0, "LH_fkl": 380},
+      "purpose": "one-variable comparisons: double_fkl-benefit isolates HL RKL->FKL (LH fixed FKL); double_fkl-reverse isolates LH RKL->FKL (HL fixed FKL)"
+    },
+    "lh_rule": {
+      "model": "lh_rule",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rule",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH high pT(student top1)->RKL, low pT->FKL",
+      "counts": {"HL_rkl": 0, "HL_fkl": 380, "LH_rkl": 190, "LH_fkl": 190},
+      "purpose": "round-2 rule test: does teacher support for the student top1 predict the cross-quadrant benefit of RKL, with HL fixed FKL"
+    },
+    "lh_rule_rev": {
+      "model": "lh_rule_rev",
+      "flag": "mix_common_760",
+      "fkl_flag": "mix_fkl_lh_rule_rev",
+      "loss": "mixed",
+      "assignment": "HL->FKL; LH high pT(student top1)->FKL, low pT->RKL",
+      "counts": {"HL_rkl": 0, "HL_fkl": 380, "LH_rkl": 190, "LH_fkl": 190},
+      "purpose": "paired control for lh_rule: same 190/190 split, reversed direction"
+    }
+  },
+  "training": {
+    "steps": 200,
+    "lr": 3e-6,
+    "batch_size": 64,
+    "seed": 0,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "max_response": 7168,
+    "segment": 2048,
+    "chunk": 128
+  },
+  "references": {
+    "joint4_root": "outputs/bal_joint4_20261129",
+    "single_arms": ["hl_rkl", "hl_fkl", "lh_rkl", "lh_fkl"]
+  }
+}

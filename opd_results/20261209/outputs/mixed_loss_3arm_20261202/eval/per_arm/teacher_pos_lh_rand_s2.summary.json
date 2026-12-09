@@ -1,0 +1,63 @@
+{
+  "data_glob": "/root/autodl-tmp/OPSD_OnPolicyDistillation/scripts/colab/teacher_prefix_20261124/rollouts/teacher/*.jsonl",
+  "n_rows": 400,
+  "n_positions": 2204546,
+  "benches": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "aime24": {
+        "rkl": 0.4712294340133667,
+        "fkl": 0.3197476863861084,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "aime25": {
+        "rkl": 0.4880775213241577,
+        "fkl": 0.33335036039352417,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "amc23": {
+        "rkl": 0.4284302294254303,
+        "fkl": 0.3108997046947479,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "rkl": 0.46803486347198486,
+      "fkl": 0.32301992177963257,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "lh_rand_s2": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/lh_rand_s2/train/step_0200",
+      "aime24": {
+        "rkl": 0.46780526638031006,
+        "fkl": 0.31147998571395874,
+        "rkl_reduction": 0.007266455331310039,
+        "fkl_reduction": 0.025856952291332835
+      },
+      "aime25": {
+        "rkl": 0.4892267882823944,
+        "fkl": 0.32342714071273804,
+        "rkl_reduction": -0.0023546811890019542,
+        "fkl_reduction": 0.02976813845070289
+      },
+      "amc23": {
+        "rkl": 0.4153550863265991,
+        "fkl": 0.29274019598960876,
+        "rkl_reduction": 0.030518722071424115,
+        "fkl_reduction": 0.05840953989637524
+      },
+      "rkl": 0.4641913175582886,
+      "fkl": 0.3118572235107422,
+      "rkl_reduction": 0.008212093187212648,
+      "fkl_reduction": 0.03455730596240341
+    }
+  },
+  "elapsed_s": 815.4426462650299
+}

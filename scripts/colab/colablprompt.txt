@@ -1,0 +1,3 @@
+autodl-tmp/OPSD_OnPolicyDistillation/scripts/colab/resume_eval_cells.md 
+  像这样一样，把colab用到的代码和脚本上传到github中，然后更新执行指令到resume_eval_cells.md
+  中，我来在colab中执行。注意：colab在新运行时，环境需要重建，数据和模型需要重新下载。

@@ -1,0 +1,69 @@
+{
+  "definition": "both_stuck(tau) = fkl_base>0 & rkl_base>0 & (fkl_base-fkl_final)/fkl_base < tau & (rkl_base-rkl_final)/rkl_base < tau",
+  "arms": {
+    "allpos_RKL_200_lr3e6": {
+      "tau_10": {
+        "n": 18586,
+        "frac_pool": 0.21411702360517493,
+        "fkl_share": 0.10289283096790314,
+        "rkl_share": 0.06385573744773865,
+        "n_in_fkl_dom": 1014,
+        "n_outside_fkl_dom": 17572,
+        "fkl_rel_mean": -129.87686157226562,
+        "rkl_rel_mean": -164.57962036132812
+      },
+      "tau_25": {
+        "n": 22225,
+        "frac_pool": 0.25603953780399297,
+        "fkl_share": 0.14685505628585815,
+        "rkl_share": 0.08862490952014923,
+        "n_in_fkl_dom": 1378,
+        "n_outside_fkl_dom": 20847,
+        "fkl_rel_mean": -109.19133758544922,
+        "rkl_rel_mean": -137.63629150390625
+      },
+      "tau_50": {
+        "n": 28731,
+        "frac_pool": 0.3309908643710471,
+        "fkl_share": 0.2428503781557083,
+        "rkl_share": 0.14791744947433472,
+        "n_in_fkl_dom": 2078,
+        "n_outside_fkl_dom": 26653,
+        "fkl_rel_mean": -520.1834106445312,
+        "rkl_rel_mean": -106.44345092773438
+      }
+    },
+    "full_RKL_500_lr1e6": {
+      "tau_10": {
+        "n": 26681,
+        "frac_pool": 0.30737416909553816,
+        "fkl_share": 0.1935576257809815,
+        "rkl_share": 0.14985664922728692,
+        "n_in_fkl_dom": 1285,
+        "n_outside_fkl_dom": 25396,
+        "fkl_rel_mean": -1379.2858469989021,
+        "rkl_rel_mean": -1339.7856125062233
+      },
+      "tau_25": {
+        "n": 32129,
+        "frac_pool": 0.37013697683259794,
+        "fkl_share": 0.2974576600580658,
+        "rkl_share": 0.22304914397496453,
+        "n_in_fkl_dom": 1859,
+        "n_outside_fkl_dom": 30270,
+        "fkl_rel_mean": -1145.4241782583022,
+        "rkl_rel_mean": -1112.5946287978982
+      },
+      "tau_50": {
+        "n": 42087,
+        "frac_pool": 0.48485651417577735,
+        "fkl_share": 0.5000410345682202,
+        "rkl_share": 0.3774627190456447,
+        "n_in_fkl_dom": 3019,
+        "n_outside_fkl_dom": 39068,
+        "fkl_rel_mean": -874.3958017142033,
+        "rkl_rel_mean": -849.2948243652693
+      }
+    }
+  }
+}

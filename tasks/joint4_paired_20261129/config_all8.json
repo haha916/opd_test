@@ -1,0 +1,12 @@
+{
+  "arms": {
+    "HH-RKL": {"model": "hh_rkl", "flag": "bal_joint4_HH", "loss": "rkl", "quadrant": "HH"},
+    "HH-FKL": {"model": "hh_fkl", "flag": "bal_joint4_HH", "loss": "fkl", "quadrant": "HH"},
+    "HL-RKL": {"model": "hl_rkl", "flag": "bal_joint4_HL", "loss": "rkl", "quadrant": "HL"},
+    "HL-FKL": {"model": "hl_fkl", "flag": "bal_joint4_HL", "loss": "fkl", "quadrant": "HL"},
+    "LH-RKL": {"model": "lh_rkl", "flag": "bal_joint4_LH", "loss": "rkl", "quadrant": "LH"},
+    "LH-FKL": {"model": "lh_fkl", "flag": "bal_joint4_LH", "loss": "fkl", "quadrant": "LH"},
+    "LL-RKL": {"model": "ll_rkl", "flag": "bal_joint4_LL", "loss": "rkl", "quadrant": "LL"},
+    "LL-FKL": {"model": "ll_fkl", "flag": "bal_joint4_LL", "loss": "fkl", "quadrant": "LL"}
+  }
+}

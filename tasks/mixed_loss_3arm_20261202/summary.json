@@ -1,0 +1,137 @@
+{
+  "source_positions_npz": "tasks/joint4_paired_20261129/positions.npz",
+  "out_positions_npz": "tasks/mixed_loss_3arm_20261202/positions_mixed.npz",
+  "seed_sample": 20261202,
+  "seed_half": 20261203,
+  "n_per_quadrant": 380,
+  "n_common": 760,
+  "n_hl": 380,
+  "n_lh": 380,
+  "quadrant_stats": {
+    "HL": {
+      "rkl_subset": {
+        "n": 380,
+        "mean": 2.53794479554421,
+        "std": 2.5066055584356066,
+        "p10": 0.40570763051509856,
+        "median": 1.5948011875152588,
+        "p90": 5.895225667953492
+      },
+      "rkl_full": {
+        "n": 760,
+        "mean": 2.559068354179985,
+        "std": 2.5617850078372593,
+        "p10": 0.41350014209747316,
+        "median": 1.628246545791626,
+        "p90": 5.758488559722902
+      },
+      "fkl_subset": {
+        "n": 380,
+        "mean": 2.0513157970419056,
+        "std": 2.1158252411688045,
+        "p10": 0.3244741111993789,
+        "median": 1.2140491008758545,
+        "p90": 4.29991798400879
+      },
+      "fkl_full": {
+        "n": 760,
+        "mean": 2.103930095622414,
+        "std": 2.1571409921396456,
+        "p10": 0.2863804161548615,
+        "median": 1.278053879737854,
+        "p90": 4.709139347076418
+      },
+      "smd_rkl": -0.008334916823265743,
+      "smd_fkl": -0.024625441149782715,
+      "std_ratio_rkl": 0.9784605463640226,
+      "std_ratio_fkl": 0.9808469863020588
+    },
+    "LH": {
+      "rkl_subset": {
+        "n": 380,
+        "mean": 2.0739259624951765,
+        "std": 1.915059533006119,
+        "p10": 0.2907788723707199,
+        "median": 1.3782861232757568,
+        "p90": 4.903931570053101
+      },
+      "rkl_full": {
+        "n": 760,
+        "mean": 2.0349740424438525,
+        "std": 2.0038634469391554,
+        "p10": 0.29199413061141966,
+        "median": 1.222277581691742,
+        "p90": 4.863929271697999
+      },
+      "fkl_subset": {
+        "n": 380,
+        "mean": 3.600822304659768,
+        "std": 4.326238329876584,
+        "p10": 0.3887254536151886,
+        "median": 1.953881323337555,
+        "p90": 9.347331619262697
+      },
+      "fkl_full": {
+        "n": 760,
+        "mean": 3.359719705385597,
+        "std": 4.164953460118897,
+        "p10": 0.38586896955966954,
+        "median": 1.761516511440277,
+        "p90": 8.232864570617677
+      },
+      "smd_rkl": 0.019873788496506405,
+      "smd_fkl": 0.05677862984426514,
+      "std_ratio_rkl": 0.9556836499669268,
+      "std_ratio_fkl": 1.0387242909919772
+    }
+  },
+  "trajectories": {
+    "hl_trajectories": 56,
+    "lh_trajectories": 58,
+    "hl_range": [
+      4,
+      5019
+    ],
+    "lh_range": [
+      2,
+      7131
+    ]
+  },
+  "arms": {
+    "benefit": {
+      "assignment": "HL->RKL, LH->FKL",
+      "fkl_flag": "mix_fkl_benefit",
+      "counts": {
+        "HL_rkl": 380,
+        "HL_fkl": 0,
+        "LH_rkl": 0,
+        "LH_fkl": 380
+      }
+    },
+    "reverse": {
+      "assignment": "HL->FKL, LH->RKL",
+      "fkl_flag": "mix_fkl_reverse",
+      "counts": {
+        "HL_rkl": 0,
+        "HL_fkl": 380,
+        "LH_rkl": 380,
+        "LH_fkl": 0
+      }
+    },
+    "half": {
+      "assignment": "within each quadrant, random half FKL",
+      "fkl_flag": "mix_fkl_half",
+      "counts": {
+        "HL_rkl": 190,
+        "HL_fkl": 190,
+        "LH_rkl": 190,
+        "LH_fkl": 190
+      }
+    }
+  },
+  "notes": {
+    "rkl": "KL(student||teacher)",
+    "fkl": "KL(teacher||student)",
+    "direction": "benefit = HL->RKL, LH->FKL (joint4 8-arm result); reverse = the swapped assignment"
+  }
+}

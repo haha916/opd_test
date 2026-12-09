@@ -1,0 +1,63 @@
+{
+  "data_glob": "/root/autodl-tmp/OPSD_OnPolicyDistillation/scripts/colab/teacher_prefix_20261124/rollouts/teacher/*.jsonl",
+  "n_rows": 400,
+  "n_positions": 2204546,
+  "benches": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "aime24": {
+        "rkl": 0.4712294340133667,
+        "fkl": 0.3197476863861084,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "aime25": {
+        "rkl": 0.4880775213241577,
+        "fkl": 0.33335036039352417,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "amc23": {
+        "rkl": 0.4284302294254303,
+        "fkl": 0.3108997046947479,
+        "rkl_reduction": 0.0,
+        "fkl_reduction": 0.0
+      },
+      "rkl": 0.46803486347198486,
+      "fkl": 0.32301992177963257,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "zeroconf_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/zeroconf_20261206/zeroconf_fkl/train_ext/run1/step_0400",
+      "aime24": {
+        "rkl": 0.47855982184410095,
+        "fkl": 0.2896483242511749,
+        "rkl_reduction": -0.015555878520369172,
+        "fkl_reduction": 0.09413473002768584
+      },
+      "aime25": {
+        "rkl": 0.500575602054596,
+        "fkl": 0.3018753230571747,
+        "rkl_reduction": -0.025606753403702862,
+        "fkl_reduction": 0.09442028890922098
+      },
+      "amc23": {
+        "rkl": 0.426700621843338,
+        "fkl": 0.270744651556015,
+        "rkl_reduction": 0.0040370811004906675,
+        "fkl_reduction": 0.12915757889882376
+      },
+      "rkl": 0.47531142830848694,
+      "fkl": 0.29009705781936646,
+      "rkl_reduction": -0.015547057290824293,
+      "fkl_reduction": 0.10192208511129051
+    }
+  },
+  "elapsed_s": 812.3557605743408
+}

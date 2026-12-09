@@ -1,0 +1,24 @@
+{
+  "positions_npz": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/zeroconf_20261206/pool_positions.npz",
+  "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+  "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/zeroconf_20261206/selected_64.json",
+  "n_positions": 86803,
+  "pool_positions": 86803,
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl": 0.3599472641944885,
+      "fkl": 0.4241020679473877,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "zeroconf_rkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/zeroconf_20261206/zeroconf_rkl/train_ext/run1/step_0300",
+      "rkl": 0.251782089471817,
+      "fkl": 0.2747194766998291,
+      "rkl_reduction": 0.30050283883871154,
+      "fkl_reduction": 0.35223264053051107
+    }
+  },
+  "elapsed_s": 17.189828634262085
+}

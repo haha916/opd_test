@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/balanced_rkl_fkl_20261117/rkl_200/step_0200",
+  "flag": "balanced",
+  "n_selected": 3435,
+  "n_computed": 3435,
+  "rkl_mean": 1.2827123403549194,
+  "rkl_median": 0.8072142601013184,
+  "elapsed_s": 72.23964357376099
+}

@@ -1,0 +1,18 @@
+{
+  "source": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/shape_arms_20261116/positions.npz",
+  "definition": "broad_broad (H_S>=0.5, H_T>=0.5, RKL1>0.2) AND H_S>=1.0 AND H_T>=1.0",
+  "flag": "high_entropy_1p0",
+  "entropy_threshold": 1.0,
+  "n_all": 86803,
+  "n_broad_broad": 8976,
+  "n_selected": 4480,
+  "frac_pool": 0.05161111943135606,
+  "frac_broad_broad": 0.49910873440285203,
+  "rkl1_mean": 1.5066280364990234,
+  "rkl1_median": 1.1452161073684692,
+  "rkl_share": 0.21611344814300537,
+  "hs_mean": 1.7456377744674683,
+  "ht_mean": 1.737272024154663,
+  "trajectories_with_any": 62,
+  "n_high_minus_selected": 4496
+}

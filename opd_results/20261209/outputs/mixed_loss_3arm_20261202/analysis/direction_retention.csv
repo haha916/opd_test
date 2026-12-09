@@ -1,0 +1,7 @@
+dataset,subset,quadrant,mixed_pair,ref_pair,mixed_diff,ref_diff,ratio,sign_flip
+pool,train_HL380,HL,reverse-benefit,hl_fkl-hl_rkl,0.19363073399996544,0.403615557019676,0.4797405120599107,False
+heldout,HL,HL,reverse-benefit,hl_fkl-hl_rkl,0.04988219834176055,0.15710668017082918,0.3175052664057403,False
+teacher,HL,HL,reverse-benefit,hl_fkl-hl_rkl,0.03537086794216013,-0.04683965230671627,-0.7551479611877552,True
+pool,train_LH380,LH,benefit-reverse,lh_fkl-lh_rkl,0.20028314002587333,0.20254639660306495,0.9888259844897316,False
+heldout,LH,LH,benefit-reverse,lh_fkl-lh_rkl,0.0735076868771829,0.2774410108091643,0.26494888647787046,False
+teacher,LH,LH,benefit-reverse,lh_fkl-lh_rkl,0.05040747742959317,0.2453848880540459,0.2054220935499946,False

@@ -1,0 +1,57 @@
+{
+  "seed": 20261206,
+  "zero_threshold": "n_conflict==0",
+  "heavy_t": 0.5,
+  "probe_coverage": 18963,
+  "zeroconf_total": 3851,
+  "heavy_total": 2862,
+  "zeroconf_760": 520,
+  "composition": [
+    {
+      "quadrant": "HH",
+      "target": 190,
+      "got": 85,
+      "strata_fill": {
+        "match=1,other": "45/111",
+        "match=0,other": "40/79"
+      },
+      "zero_in_quad": 131
+    },
+    {
+      "quadrant": "HL",
+      "target": 190,
+      "got": 55,
+      "strata_fill": {
+        "match=1,trained": "8/8",
+        "match=1,other": "27/27",
+        "match=0,trained": "1/53",
+        "match=0,other": "19/102"
+      },
+      "zero_in_quad": 170
+    },
+    {
+      "quadrant": "LH",
+      "target": 190,
+      "got": 190,
+      "strata_fill": {
+        "match=1,trained": "3/3",
+        "match=1,other": "127/127",
+        "match=0,trained": "5/5",
+        "match=0,other": "55/55"
+      },
+      "zero_in_quad": 573
+    },
+    {
+      "quadrant": "LL",
+      "target": 190,
+      "got": 190,
+      "strata_fill": {
+        "match=1,other": "142/142",
+        "match=0,other": "48/48"
+      },
+      "zero_in_quad": 2977
+    }
+  ],
+  "mass_lo_760_strict_zero": 247,
+  "mass_lo_760_tiny_conflict": 513
+}

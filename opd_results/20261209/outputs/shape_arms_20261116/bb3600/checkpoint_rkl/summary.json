@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/shape_arms_20261116/bb3600/step_0200",
+  "flag": "broad_broad_3600",
+  "n_selected": 3600,
+  "n_computed": 3600,
+  "rkl_mean": 0.9488027095794678,
+  "rkl_median": 0.7022758722305298,
+  "elapsed_s": 68.82998514175415
+}

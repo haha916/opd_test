@@ -1,0 +1,28 @@
+{
+  "arms": {
+    "HI-RKL": {
+      "model": "mass_hi_rkl",
+      "flag": "mass_hi_760",
+      "loss": "rkl",
+      "quadrant": "HI"
+    },
+    "HI-FKL": {
+      "model": "mass_hi_fkl",
+      "flag": "mass_hi_760",
+      "loss": "fkl",
+      "quadrant": "HI"
+    },
+    "LO-RKL": {
+      "model": "mass_lo_rkl",
+      "flag": "mass_lo_760",
+      "loss": "rkl",
+      "quadrant": "LO"
+    },
+    "LO-FKL": {
+      "model": "mass_lo_fkl",
+      "flag": "mass_lo_760",
+      "loss": "fkl",
+      "quadrant": "LO"
+    }
+  }
+}

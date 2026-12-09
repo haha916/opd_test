@@ -1,0 +1,29 @@
+{
+  "source": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/long_run_20261112/rkl",
+  "definition": {
+    "min_rkl1": 0.3,
+    "min_rel_drop": 0.5,
+    "coverage": "at step500, at least one p_T>1% token has p_S<=1%"
+  },
+  "n_all": 86803,
+  "selected": {
+    "n": 3250,
+    "frac_pool": 0.03744110226605071,
+    "trajectories_with_any": 64,
+    "rkl1_mean": 2.2141222953796387,
+    "rkl1_median": 1.5465327501296997,
+    "rkl500_mean": 0.5340659618377686,
+    "rkl500_median": 0.3750838339328766,
+    "rel_drop_mean": 0.7270336747169495,
+    "rel_drop_median": 0.720771312713623,
+    "unc1_mean": 0.21929968893527985,
+    "unc500_mean": 0.11204437911510468,
+    "unc500_median": 0.06916587799787521,
+    "n_unc500_median": 2.0,
+    "n_t500_median": 5.0,
+    "hs1_mean": 1.2146704196929932,
+    "ht1_mean": 1.1999144554138184,
+    "hs500_mean": 1.0855792760849,
+    "ht500_mean": 1.2000235319137573
+  }
+}

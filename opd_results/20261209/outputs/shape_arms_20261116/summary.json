@@ -1,0 +1,53 @@
+{
+  "source": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/long_run_20261112/rkl",
+  "entropy_threshold": 0.5,
+  "min_rkl": 0.2,
+  "n_all": 86803,
+  "n_rkl_gt_min": 19021,
+  "groups": {
+    "sharp_sharp": {
+      "n": 2476,
+      "frac_pool": 0.02852435975715125,
+      "rkl1_mean": 2.1750495433807373,
+      "rkl1_median": 0.7229865193367004,
+      "frac_rkl1_lt_0.01": 0.0,
+      "full_cov1_frac": 0.7330371567043619,
+      "hs_mean": 0.2696881890296936,
+      "ht_mean": 0.12269530445337296,
+      "trajectories_with_any": 64
+    },
+    "sharp_broad": {
+      "n": 3987,
+      "frac_pool": 0.04593159222607514,
+      "rkl1_mean": 1.1645267009735107,
+      "rkl1_median": 0.6500229239463806,
+      "frac_rkl1_lt_0.01": 0.0,
+      "full_cov1_frac": 0.200150489089541,
+      "hs_mean": 0.1790616512298584,
+      "ht_mean": 0.9672794938087463,
+      "trajectories_with_any": 64
+    },
+    "broad_sharp": {
+      "n": 3582,
+      "frac_pool": 0.04126585486676728,
+      "rkl1_mean": 2.026271104812622,
+      "rkl1_median": 1.2572643756866455,
+      "frac_rkl1_lt_0.01": 0.0,
+      "full_cov1_frac": 0.8269123394751535,
+      "hs_mean": 0.8361341953277588,
+      "ht_mean": 0.19612859189510345,
+      "trajectories_with_any": 64
+    },
+    "broad_broad": {
+      "n": 8976,
+      "frac_pool": 0.10340656428925267,
+      "rkl1_mean": 1.4602832794189453,
+      "rkl1_median": 1.0147931575775146,
+      "frac_rkl1_lt_0.01": 0.0,
+      "full_cov1_frac": 0.25033422459893045,
+      "hs_mean": 1.3541303873062134,
+      "ht_mean": 1.359991431236267,
+      "trajectories_with_any": 64
+    }
+  }
+}

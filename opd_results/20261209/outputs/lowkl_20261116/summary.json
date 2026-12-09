@@ -1,0 +1,19 @@
+{
+  "source": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/long_run_20261112/rkl",
+  "definition": "RKL1 < 0.01",
+  "n_all": 86803,
+  "selected": {
+    "n": 56391,
+    "frac_pool": 0.6496434455030357,
+    "trajectories_with_any": 64,
+    "rkl1_mean": 0.00048190131201408803,
+    "rkl1_median": 3.27750171891239e-07,
+    "rkl1_max": 0.009998941794037819,
+    "rkl1_p90": 0.0012421838473528624,
+    "frac_exact_zero": 0.0,
+    "frac_lt_1e-4": 0.7884236846305261,
+    "frac_lt_1e-3": 0.8896100441559823,
+    "full_cov1_frac": 0.9960277349222394,
+    "unc1_mean": 5.713269638363272e-05
+  }
+}

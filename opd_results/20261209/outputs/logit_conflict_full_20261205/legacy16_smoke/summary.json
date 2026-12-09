@@ -1,0 +1,40 @@
+{
+  "args": {
+    "student": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+    "teacher": "/root/autodl-tmp/models/models/Qwen3-4B-Instruct-2507",
+    "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+    "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/state_diversity/selected_64.json",
+    "positions_npz": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/sum_rkl_fkl_20261203/positions_mixed.npz",
+    "features_npz": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/eval/pool_base_features.npz",
+    "param_cos_csv": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/grad_cos_probe_20261204/grad_cos_positions.csv",
+    "spec": "legacy16",
+    "n_per_stratum": null,
+    "max_tokens": 6144,
+    "seed": 0,
+    "batch_size": 8,
+    "param_cos": "auto",
+    "topk_tokens": 8,
+    "check_spec": false,
+    "dry_run": false,
+    "out_dir": "outputs/logit_conflict_full_20261205/legacy16_smoke"
+  },
+  "stratum_pool_counts": {
+    "HH|match=1|trained": 0,
+    "HH|match=1|other": 1578,
+    "HH|match=0|trained": 0,
+    "HH|match=0|other": 3094,
+    "HL|match=1|trained": 93,
+    "HL|match=1|other": 974,
+    "HL|match=0|trained": 287,
+    "HL|match=0|other": 953,
+    "LH|match=1|trained": 100,
+    "LH|match=1|other": 1269,
+    "LH|match=0|trained": 280,
+    "LH|match=0|other": 1382,
+    "LL|match=1|trained": 0,
+    "LL|match=1|other": 72543,
+    "LL|match=0|trained": 0,
+    "LL|match=0|other": 4250
+  },
+  "n_positions": 192
+}

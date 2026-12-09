@@ -1,0 +1,14 @@
+{
+  "args": {
+    "root": "outputs/zeroconf_20261206",
+    "positions": "tasks/zeroconf_20261206/positions.npz",
+    "zc_flag": "zeroconf_760",
+    "mass_root": "outputs/mass_select_20261205",
+    "mass_positions": "tasks/mass_select_20261205/positions.npz",
+    "out_dir": null,
+    "n_boot": 2000
+  },
+  "n_rows": 31,
+  "n_pair_rows": 18,
+  "n_cross_rows": 20
+}

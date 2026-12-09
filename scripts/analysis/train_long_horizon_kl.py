@@ -79,6 +79,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", required=True, choices=[
         "rkl", "fkl", "jsd", "dynamic_fkl", "dynamic_jsd"])
+    p.add_argument("--dynamic-allowed-npz", default=None,
+                   help="optional per-position mask for dynamic modes: the "
+                        "dynamic rule may select FKL/JSD only where the flag "
+                        "is true; all other positions always use RKL")
+    p.add_argument("--dynamic-allowed-flag", default=None)
     p.add_argument("--data", default=str(DATA))
     p.add_argument("--teacher-allpos", default=str(TEACH))
     p.add_argument("--selected", default=str(SEL))
@@ -119,12 +124,41 @@ def main():
         n = min(len(r["response_ids"]), args.max_response)
         r["response_ids"] = r["response_ids"][:n]
         r["teacher_logp"] = r["teacher_logp"][:n]
+
+    allowed_by_traj = None
+    if args.dynamic_allowed_npz:
+        if not args.mode.startswith("dynamic"):
+            raise SystemExit("--dynamic-allowed-npz requires a dynamic mode")
+        if not args.dynamic_allowed_flag:
+            raise SystemExit("--dynamic-allowed-flag is required with "
+                             "--dynamic-allowed-npz")
+        az = np.load(args.dynamic_allowed_npz)
+        flag = az[args.dynamic_allowed_flag].astype(bool)
+        allowed_by_traj = [np.zeros(len(r["response_ids"]), dtype=bool)
+                           for r in rows]
+        for t, pv, f in zip(az["traj"], az["pos"], flag):
+            if not f:
+                continue
+            ti, pi_ = int(t), int(pv)
+            if 0 <= ti < len(rows) and 0 <= pi_ < len(allowed_by_traj[ti]):
+                allowed_by_traj[ti][pi_] = True
+        n_allowed = sum(int(m.sum()) for m in allowed_by_traj)
+        if n_allowed == 0:
+            raise SystemExit("dynamic-allowed mask selects no positions")
+        log(f"dynamic-allowed positions={n_allowed} "
+            f"trajectories_with_any={sum(int(m.any()) for m in allowed_by_traj)}")
     tc = np.load(args.teacher_allpos)
     t_ids_all = tc["ids"]; t_lp_all = tc["logp"]
     t_off = tc["offsets"]; t_len = tc["lengths"]
 
     config = {
         "mode": args.mode, "data": str(args.data),
+        "dynamic_allowed_npz": (None if args.dynamic_allowed_npz is None
+                                else str(args.dynamic_allowed_npz)),
+        "dynamic_allowed_flag": args.dynamic_allowed_flag,
+        "dynamic_allowed_positions": (None if allowed_by_traj is None
+                                      else sum(int(m.sum())
+                                               for m in allowed_by_traj)),
         "teacher_allpos": str(args.teacher_allpos),
         "selected": str(args.selected), "model_path": args.model_path,
         "teacher_path": args.teacher_path, "chunk": args.chunk,
@@ -247,6 +281,12 @@ def main():
                         else:
                             use_sel = torch.ones(c1 - c0, dtype=torch.bool,
                                                  device="cuda")
+
+                        if allowed_by_traj is not None:
+                            allowed_chunk = torch.tensor(
+                                allowed_by_traj[pi][s0 + c0:s0 + c1],
+                                dtype=torch.bool, device=use_sel.device)
+                            use_sel = use_sel & allowed_chunk
 
                         if args.mode in ("rkl",):
                             loss = rkl_pos

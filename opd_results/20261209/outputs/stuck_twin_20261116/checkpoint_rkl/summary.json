@@ -1,0 +1,9 @@
+{
+  "checkpoint": "outputs/stuck_twin_20261116/merged_k1/step_0200",
+  "flag": "merged",
+  "n_selected": 3025,
+  "n_computed": 3025,
+  "rkl_mean": 2.0710699558258057,
+  "rkl_median": 1.5615772008895874,
+  "elapsed_s": 76.53146004676819
+}

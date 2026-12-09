@@ -1,0 +1,23 @@
+{
+  "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/multiquery_fixed_20261109/teacher_logp.jsonl",
+  "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/tasks/mixed_loss_3arm_20261202/selected_repl_64.json",
+  "n_traj": 64,
+  "n_positions": 122159,
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl": 0.35599255561828613,
+      "fkl": 0.43590372800827026,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "sum_rkl_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/mixed_loss_3arm_20261202/sum_rkl_fkl/train/step_0200",
+      "rkl": 0.2567523717880249,
+      "fkl": 0.2620278596878052,
+      "rkl_reduction": 0.2787703907400574,
+      "fkl_reduction": 0.3988859400559341
+    }
+  },
+  "elapsed_s": 29.426065683364868
+}

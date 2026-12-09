@@ -1,0 +1,11 @@
+{
+  "regions_src": {
+    "p2_hh_all": 4472,
+    "p2_ll_all": 9363,
+    "p0_lh": 2882,
+    "p2_hl": 2246,
+    "p1_hh": 999
+  },
+  "n_positions": 18963,
+  "n_token_rows": 121181
+}
