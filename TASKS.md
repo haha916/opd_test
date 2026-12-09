@@ -1,5 +1,68 @@
 # 待办任务
 
+## 2026-11-29 · 下一次实验：joint4 paired（同位置 RKL vs FKL）
+
+决定：下一轮跑 **`bal_joint4_*`**，不跑 joint3。目的是做严格“同一批位置换 loss”的配对比较，验证“HL→RKL、LH→FKL”的方向匹配结论；11-28 主实验的 RKL/FKL 臂用的是两套不同位置（重叠 17–60%），只能做组间比较。
+
+### 设计
+
+- 位置：`tasks/balanced_quadrants_20261128/positions.npz` 里的 `bal_joint4_{HH,HL,LH,LL}`，每象限 760 个；RKL/FKL 两臂共用同一个 flag。
+- 默认范围：先做 **HL/LH × {RKL,FKL} = 4 臂**；空间和时间允许再补 HH/LL。
+- 训练：与 11-28 相同——200 步、lr 3e-6、bs 64、seed 0，同一 `selected_64.json`、base、teacher。
+- 匹配质量（`summary.json`）：joint4 RKL SMD 0.141 / FKL 0.244 / total 0.177；joint3 为 0.173 / 0.334 / 0.195。joint4 更干净，所以选 joint4。
+- joint4 只是二维分桶平衡，格内数值仍有差异；分析时要把 base RKL/FKL（或总 KL）作为协变量或分层变量。
+
+### 执行要点
+
+- 复制 `tasks/balanced_quadrants_20261128/run_train_eval.sh` 到新任务目录（或新 ROOT），把 `ARMS` 改为：
+
+  ```
+  "hl_rkl bal_joint4_HL rkl"
+  "hl_fkl bal_joint4_HL fkl"
+  "lh_rkl bal_joint4_LH rkl"
+  "lh_fkl bal_joint4_LH fkl"
+  ```
+
+- **config.json 必须同步改 flag**：`analyze_heldout_stratified.py` 用 config 里的 `flag` 取训练位置做 kNN / KL 分位参考；沿用旧 config 会拿 `bal_rkl_match_*` / `bal_fkl_match_*` 当训练集，结果错误。
+- 建议输出：`outputs/bal_joint4_20261129/`；日志 `outputs/logs/bal_joint4_20261129/`。
+- 评测复用同一套 heldout repl64 / teacher 轨迹，数字可与 11-28 的 8 臂直接比较。
+- 分析重点：同位置上的 RKL vs FKL 配对差（per-position Δ），按 base KL 分位 / 象限分层，再叠加 ANCOVA（协变量 base RKL、FKL 或 total）。
+- 磁盘：每臂约 3.3 GB，4 臂 ≈13.2 GB；当前数据盘剩 4.8 GB、overlay 7.7 GB，**开跑前必须先清理**（可删 11-28 的 8 个 `step_0200` 权重，约 26.4 GB；保留 config/metrics）。
+
+### 状态
+
+- [x] 清理磁盘：先删更早任务数据（`long_run_20261112` 中间 step npz（保留 `step_0001`/`step_0500`）、`scripts/colab/unified_six_20261126/runs`、两个旧 zip），释放约 7 GB。
+- [x] **2026-11-29 用户确认 11-28 权重有备份，已删除** 11-28 的 8 个 `model.safetensors`（数据盘 6 + overlay 2，约 27.5 GB）；各 run 的 `config.json` / `mask.json` / `metrics.jsonl` 和 eval 产物保留。清理后数据盘可用约 31 GB、overlay 约 14 GB。
+- [x] 建 joint4 任务目录 + config（`tasks/joint4_paired_20261129/`；`config.json` 为 HL/LH 四臂，`config_all8.json` 为最终 8 臂）。
+- [x] 训练 8 臂（阶段 1 13:16–20:42；阶段 2 20:43–04:03 完成）：
+  - 阶段 1：`hl_rkl`/`hl_fkl`/`lh_rkl` 数据盘，`lh_fkl` overlay；
+  - 阶段 2：`hh_rkl`/`hh_fkl`/`ll_rkl`/`ll_fkl` 全部数据盘，8 个权重全部保留。
+- [x] pool / heldout / teacher 评测 + 配对分析（`analyze_joint4_paired.py`；8 臂 merge，所有分析 rc=0）。最终摘要：`outputs/bal_joint4_20261129/FINAL_SUMMARY_zh.md`。
+- [x] 自动关机：`scripts/analysis/auto_shutdown_after_joint4_20261129.sh`（PID 33289）等待 `QUEUE_DONE_ALL8`，校验 8 个权重、全部 per-arm/merged eval、分层/teacher/paired 产物且无失败标记后才 `/usr/bin/shutdown -h now`；否则不关机。
+
+---
+
+## 2026-11-28 · 平衡版 4 象限 × {RKL, FKL} 实验（换 GPU 机器执行）
+
+原 4 象限 × 2 loss 实验的象限位置数和 KL 大小差异很大。新设计固定每象限 **1,400** 个位置，并分 loss 匹配 KL（RKL 臂匹配 RKL，FKL 臂匹配 FKL，SMD≈0.04）；可选 paired 联合 4×4（N=760）仅作稳健性检查。
+
+- 任务目录：`tasks/balanced_quadrants_20261128/`
+  - `positions.npz`：8 个 arm 的 flag（`bal_rkl_match_*` / `bal_fkl_match_*`）
+  - `config.json`：arm → model / flag / loss / quadrant
+  - `run_train_eval.sh`：训练 8 arm + pool/heldout/teacher eval + 分层分析
+  - `README_zh.md`：换机器清单、路径、命令、判读
+- 新增分析：`scripts/analysis/analyze_heldout_stratified.py`
+  - heldout 不只看整体；按同象限 / 熵距离 / loss-KL 百分位 / kNN 相似度 / top1 一致分组
+  - 输出来看“分布相似的位置是否更容易受影响”
+- 状态：**2026-11-28 12:14 已在本机（RTX 5090）启动队列**；先删除 11-27 的 9 个旧 `step_0200` 权重（清单见 `outputs/logs/bal_quad_20261128/deleted_weights_manifest_20261128.txt`，各 run 的 config/mask/metrics 保留）。
+  - 存储：`hh/hl/lh` 六个 arm 写数据盘；`ll_rkl` / `ll_fkl` 写 `/root/ckpts/bal_quad_20261128/`（overlay），`outputs/bal_quad_20261128/{ll_rkl,ll_fkl}/train` 为软链。
+  - eval 改为**逐 arm**（base+8 arms+teacher ≈39 GB，32 GB 卡会 OOM）：每个 arm 都跑完整 pool / heldout / teacher 整体 + 逐位置，再由 `merge_per_arm_evals.py` 合并；教师局部报告在 `teacher_quadrant/<arm>/`。详见 `RUN_STATUS_zh.md`。
+  - 监控：`tail -f outputs/logs/bal_quad_20261128/queue.log`；完成标志 `outputs/bal_quad_20261128/QUEUE_DONE`。
+  - 自动关机：`scripts/analysis/auto_shutdown_after_bal_quad_20261128.sh` 已后台启动；仅在 `QUEUE_DONE` + 全部评测/分析产物齐全 + 无失败标记时关机（日志 `outputs/logs/bal_quad_20261128/auto_shutdown.log`）。
+  - **完成（2026-11-29 03:02）**：8 臂全部训练 + 评测完成，`QUEUE_DONE` 已生成。结果见 `outputs/bal_quad_20261128/heldout_stratified/SUMMARY_zh.md` 和 `outputs/bal_quad_20261128/eval/teacher_eval_summary.md`。关键结果：HL-RKL teacher RKL +14.4%（但 FKL −36.4%）；LH-FKL heldout FKL +51.1%、teacher FKL +10.7%（RKL −11.0%）；错配的 HL-FKL / LH-RKL 基本不迁移（−2.9% / −3.7%）。
+
+---
+
 ## 2026-10-31 · 用 step40/step45 在 base 轨迹上的 KL 延续性，反推“真正对能力起作用”的蒸馏 token
 
 ### 背景
@@ -270,3 +333,23 @@ OPD `sample_reverse_kl` 训练的 plateau 区间保存了 3 个 checkpoint：
 - [ ] 跑 6 个模型
 - [ ] 分析 + 报告
 - [ ] 与 top-128 结果交叉核对
+
+## 2026-12-09 · heldout 重评：repl64 有 query 污染，已换不相交题目
+
+问题：旧 held-out `selected_repl64.json` 与固定池训练**共用 16 个 query**（只是轨迹不同），query 级污染，KL 降幅虚高。
+
+重做（按 `colab-deepseek-entropy` 分支 a101093 协议）：两套 prompt 级不相交 heldout，题目均未参与训练——
+- `outputs/holdout_restdisjoint_20261209/`：train_rest（OPD-5120 补集）16 query × 4 base rollout = 64 traj / 121,394 pos；
+- `outputs/holdout_bench_student_20261209/`：aime24/25 + amc23 全 100 题 × 4 = 400 traj / 781,762 pos（学生轨迹版，镜像 teacher-eval）。
+
+结果（joint4 step_0200，base+八臂，`eval/holdout_disjoint_summary.md`）：
+- **污染平均虚高 RKL 4.6pp、FKL 7.6pp**；臂排序不变，hh/lh_fkl 仍领先。
+- `hl_rkl` 的 FKL 降幅由 +5.3% 变为 **−2.9%**（bench 上 −5.3%）——旧集上"FKL 不降"实际是"略变差"，之前被污染掩盖。
+- restdisjoint16 与 repl64 的 base 绝对 KL 接近（RKL 0.382 vs 0.356），分布偏移不是主因。
+- 结论表述今后以 restdisjoint16 / bench-student 为准；旧 repl64 数字只作历史对照。
+
+### 分象限 RKL/FKL/熵（`eval/holdout_quadrant_summary.md`）
+
+- 干净集上"同象限最大"结构保持：RKL 臂最大降幅在 HL（hl_rkl +38.3%），FKL 臂最大在 LH（lh_fkl +61.5%），LL 最小（+13–18%）；方向匹配结论不被污染解释。
+- 熵：RKL 臂总体小幅降熵（−0.03~−0.10 nat），在 HH/HL 降得最多；FKL 臂小幅升熵，在 LH 升得最多（+0.40~+0.60 nat）。同象限配对（如 hl_rkl −0.54 vs hl_fkl −0.28）显示 RKL 压熵更强，熵效应集中在训练象限（对角线）。
+- 三个集合象限构成一致（LL ~85%、HH ~7%、HL/LH ~3–4%），交叉验证了集合可比性。
