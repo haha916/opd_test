@@ -11,3 +11,20 @@ out      : /content/outputs/fixedtraj_curve260_fkl_20261208/eval (VM disk, print
 [disk] /content free: 207G (snapshots 9 x ~4G + headroom -> need 56G)
 [eval] base step_000: /content/models/Qwen3-1.7B
 [curve] base  step_000  macro=0.2285  aime24=0.1250 aime25=0.0917 amc23=0.4688  len24/25/23=2376/2047/1426
+[main 3d3d252] Results: fixedtraj_curve260_fkl_20261208 2026-12-09 11:59:55 -- base: step_000..step_000 (1 pts)
+ 6 files changed, 687 insertions(+)
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/base/step_000/aime24_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/base/step_000/aime25_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/base/step_000/all_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/base/step_000/amc23_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/logs/base_step000_eval.log
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/logs/run_20261209_114934.log
+To https://github.com/haha916/opd_test.git
+   ef5b403..3d3d252  HEAD -> main
+[push] OK -> colab_results/fixedtraj_curve260_fkl_20261208
+
+>>> TRAIN arm=fkl (steps=260 lr=3e-6 bs=64 seed=0)
+
+>>> EVAL arm=fkl (base + steps 100..260 every 20)
+[eval] fkl step_100: /content/outputs/fixedtraj_curve260_fkl_20261208/fklarm/train/step_0100
+[curve] fkl  step_100  macro=0.5125  aime24=0.4500 aime25=0.3250 amc23=0.7625  len24/25/23=18823/18123/9588
