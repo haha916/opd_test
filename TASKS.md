@@ -1,5 +1,91 @@
 # 待办任务
 
+## 2026-12-09 · 换题 heldout：评测集题目口径（heldout_bench_20261209）
+
+背景：旧 repl64 heldout 与训练共用 16 题（query 级重叠 16/16，只换轨迹），不满足 README"held-out = 不同题目"的协议。新口径直接用评测集题目生成学生 base 轨迹：math500×8 + aime24×2 + aime25×2 + amc23×2 + minerva×2（seed 0；剥指令样板后与 DAPO-17k 全量文本 dedup，零重叠）。
+
+- 管线：`scripts/analysis/build_heldout_bench_pool.py`（建池：vLLM base 64 条/题 T=1.0 max 7168，与 20261109 协议一致；teacher 逐 token logp；每题 seed 0 抽 4 条 = 64 轨迹 / 70,175 位置）+ `run_heldout_bench_eval_20261209.sh`（8 臂 eval，base+2 臂/组防 OOM）。
+- **实验模型清单**：
+  - 学生 base（生成 heldout 轨迹 + 对照）：`Qwen3-1.7B`（`/root/autodl-tmp/models/models/Qwen3-1.7B`）
+  - teacher（KL 参照 / heldout 轨迹逐 token logp）：`Qwen3-4B-Instruct-2507`（`/root/autodl-tmp/models/models/Qwen3-4B-Instruct-2507`）
+  - 被评测的固定轨迹模型 = `bal_quad_20261128` 八臂 `step_0200`（`outputs/bal_quad_20261128/{hh,hl,lh,ll}_{rkl,fkl}/train/step_0200`；Qwen3-1.7B，每臂在 1,400 个象限位置上用对应 loss 训 200 步 / lr 3e-6 / bs 64 / seed 0；ll 两臂实体在 `/root/ckpts/bal_quad_20261128/`）。镜像中其余 33 个历史固定轨迹 run 权重已删（仅存 config/metrics），无法评测。
+- 产物：`outputs/heldout_bench_20261209/{queries,rollouts.jsonl,teacher_logp.jsonl,heldout_selected_64.json,eval/group_*.json}`；完成标志 `DONE`；日志 `outputs/logs/heldout_bench_20261209*`。全流程 11 分钟（评测题较短，rollout 均长 1052 vs 训练池 ~1900）。
+- 对 bal_quad_20261128 八个 step_0200 的结果（正 = 比 base 更接近 teacher；括号内为 11-28 repl64 同口径）：
+  - RKL 全臂 +10.3~+18.9（repl64 为 +22.6~+32.2）：**方向全部保持，量级约打 6-7 折**——repl64 数字里含同题成分，偏乐观。
+  - FKL 负号臂：HL-RKL −26.1（repl64 −9.5）、LL-RKL −2.5（repl64 +16.9 转负）。**RKL 臂的 FKL 代价在换题后放大**，mode-seeking 副作用是 off-distribution 现象。
+  - 方向匹配：LH-FKL 两套口径 FKL 降幅都是第一（+51.1 → +39.2），**LH→FKL 稳**；HL 上 HL-FKL 的 RKL（+17.5）≥ HL-RKL（+16.5）且 FKL 不受伤，**HL→RKL 在 heldout 聚合口径上不成立**（11-28 的 HL→RKL 证据来自 teacher 口径 +14.4%）。
+  - "错配不迁移"只在 11-28 teacher 口径成立：LH-RKL / HL-FKL 在两套 heldout 上 FKL 都正迁移。
+- 口径提醒：bench heldout 题目分布与 DAPO 不同，量级差异含分布效应，不能只归因于"同题记忆"；待办：把 `analyze_heldout_stratified.py` 的分层（熵象限 / KL 分位 / kNN）搬到 bench heldout；joint4 配对实验开跑时两套 heldout 并行评测。
+- **象限分层（2026-12-09，`eval_holdout_bench_position.py` + `analyze_holdout_bench_quadrants.py`，产物 `QUADRANTS_zh.md` + `eval/positions_g{1,2,3}.npz`；池化降幅，负 = 恶化）**：
+  - 象限结构：HH 4,728 / HL 2,261 / LH 2,605 / **LL 60,581（86%）**；base KL：HL 的 RKL 最高（2.084）、LH 的 FKL 最高（2.913），与训练池一致。
+  - HL-RKL 聚合 FKL −26% 的来源 = 溢出伤害：自己象限 HL 只 −6.9%，但 HH **−33.1%**、LL **−31.1%**，LL 占 86% 质量把聚合拖负；ll_rkl 同型（HH −19.8%）。"RKL 臂伤 FKL"集中在离训练象限最远的区域。
+  - LH→FKL 最强且健康：lh_fkl 在 LH FKL **+58.4%**（lh_rkl +47.4%），实现方式是熵**扩张**（ΔH_S +0.60/+0.36，跟随高熵教师需要铺开分布），非坍缩。
+  - HL 内部"HL→RKL"不成立：hl_rkl HL RKL +29.8% 最高但付 FKL −6.9% + 熵 −0.61；hl_fkl RKL +27.5% 几乎追平、FKL +15.1%、坍缩减半。
+  - 熵签名三分类：RKL 臂 = 坍缩（−0.43~−0.61 在 HH/HL）；LH 系 = 扩张；**hl_fkl 是 FKL 臂中的异类（HH/HL 熵 −0.11/−0.33）**，再次印证 11-28"HL-FKL 的 FKL 梯度退化为锐化、行为像 RKL 臂"。
+  - LH 象限所有臂（除 hl_rkl）FKL 天然大涨（+30~58%，base FKL 2.913 空间大）；不是 lh_fkl 独有，但它幅度最大、熵方向健康、且 HH 也 +28.3%。
+
+## 2026-11-29 · 下一次实验：joint4 paired（同位置 RKL vs FKL）
+
+决定：下一轮跑 **`bal_joint4_*`**，不跑 joint3。目的是做严格“同一批位置换 loss”的配对比较，验证“HL→RKL、LH→FKL”的方向匹配结论；11-28 主实验的 RKL/FKL 臂用的是两套不同位置（重叠 17–60%），只能做组间比较。
+
+### 设计
+
+- 位置：`tasks/balanced_quadrants_20261128/positions.npz` 里的 `bal_joint4_{HH,HL,LH,LL}`，每象限 760 个；RKL/FKL 两臂共用同一个 flag。
+- 默认范围：先做 **HL/LH × {RKL,FKL} = 4 臂**；空间和时间允许再补 HH/LL。
+- 训练：与 11-28 相同——200 步、lr 3e-6、bs 64、seed 0，同一 `selected_64.json`、base、teacher。
+- 匹配质量（`summary.json`）：joint4 RKL SMD 0.141 / FKL 0.244 / total 0.177；joint3 为 0.173 / 0.334 / 0.195。joint4 更干净，所以选 joint4。
+- joint4 只是二维分桶平衡，格内数值仍有差异；分析时要把 base RKL/FKL（或总 KL）作为协变量或分层变量。
+
+### 执行要点
+
+- 复制 `tasks/balanced_quadrants_20261128/run_train_eval.sh` 到新任务目录（或新 ROOT），把 `ARMS` 改为：
+
+  ```
+  "hl_rkl bal_joint4_HL rkl"
+  "hl_fkl bal_joint4_HL fkl"
+  "lh_rkl bal_joint4_LH rkl"
+  "lh_fkl bal_joint4_LH fkl"
+  ```
+
+- **config.json 必须同步改 flag**：`analyze_heldout_stratified.py` 用 config 里的 `flag` 取训练位置做 kNN / KL 分位参考；沿用旧 config 会拿 `bal_rkl_match_*` / `bal_fkl_match_*` 当训练集，结果错误。
+- 建议输出：`outputs/bal_joint4_20261129/`；日志 `outputs/logs/bal_joint4_20261129/`。
+- 评测复用同一套 heldout repl64 / teacher 轨迹，数字可与 11-28 的 8 臂直接比较。
+- 分析重点：同位置上的 RKL vs FKL 配对差（per-position Δ），按 base KL 分位 / 象限分层，再叠加 ANCOVA（协变量 base RKL、FKL 或 total）。
+- 磁盘：每臂约 3.3 GB，4 臂 ≈13.2 GB；当前数据盘剩 4.8 GB、overlay 7.7 GB，**开跑前必须先清理**（可删 11-28 的 8 个 `step_0200` 权重，约 26.4 GB；保留 config/metrics）。
+
+### 状态
+
+- [ ] 清理磁盘
+- [ ] 建 joint4 任务目录 + config
+- [ ] 训练 4 臂
+- [ ] pool / heldout / teacher 评测 + 配对分析
+
+---
+
+## 2026-11-28 · 平衡版 4 象限 × {RKL, FKL} 实验（换 GPU 机器执行）
+
+原 4 象限 × 2 loss 实验的象限位置数和 KL 大小差异很大。新设计固定每象限 **1,400** 个位置，并分 loss 匹配 KL（RKL 臂匹配 RKL，FKL 臂匹配 FKL，SMD≈0.04）；可选 paired 联合 4×4（N=760）仅作稳健性检查。
+
+- 任务目录：`tasks/balanced_quadrants_20261128/`
+  - `positions.npz`：8 个 arm 的 flag（`bal_rkl_match_*` / `bal_fkl_match_*`）
+  - `config.json`：arm → model / flag / loss / quadrant
+  - `run_train_eval.sh`：训练 8 arm + pool/heldout/teacher eval + 分层分析
+  - `README_zh.md`：换机器清单、路径、命令、判读
+- 新增分析：`scripts/analysis/analyze_heldout_stratified.py`
+  - heldout 不只看整体；按同象限 / 熵距离 / loss-KL 百分位 / kNN 相似度 / top1 一致分组
+  - 输出来看“分布相似的位置是否更容易受影响”
+- 状态：**2026-11-28 12:14 已在本机（RTX 5090）启动队列**；先删除 11-27 的 9 个旧 `step_0200` 权重（清单见 `outputs/logs/bal_quad_20261128/deleted_weights_manifest_20261128.txt`，各 run 的 config/mask/metrics 保留）。
+  - 存储：`hh/hl/lh` 六个 arm 写数据盘；`ll_rkl` / `ll_fkl` 写 `/root/ckpts/bal_quad_20261128/`（overlay），`outputs/bal_quad_20261128/{ll_rkl,ll_fkl}/train` 为软链。
+  - eval 改为**逐 arm**（base+8 arms+teacher ≈39 GB，32 GB 卡会 OOM）：每个 arm 都跑完整 pool / heldout / teacher 整体 + 逐位置，再由 `merge_per_arm_evals.py` 合并；教师局部报告在 `teacher_quadrant/<arm>/`。详见 `RUN_STATUS_zh.md`。
+  - 监控：`tail -f outputs/logs/bal_quad_20261128/queue.log`；完成标志 `outputs/bal_quad_20261128/QUEUE_DONE`。
+  - 自动关机：`scripts/analysis/auto_shutdown_after_bal_quad_20261128.sh` 已后台启动；仅在 `QUEUE_DONE` + 全部评测/分析产物齐全 + 无失败标记时关机（日志 `outputs/logs/bal_quad_20261128/auto_shutdown.log`）。
+  - **完成（2026-11-29 03:02）**：8 臂全部训练 + 评测完成，`QUEUE_DONE` 已生成。综合报告：`outputs/bal_quad_20261128/REPORT_zh.md`（2026-11-29 生成，含 teacher/heldout/训练轨迹三套口径、non-target 高/低 KL 分解和机制解释）。关键结果：HL-RKL teacher RKL +14.4%（但 FKL −36.4%）；LH-FKL heldout FKL +51.1%、teacher FKL +10.7%（RKL −11.0%）；错配的 HL-FKL / LH-RKL 基本不迁移（−2.9% / −3.7%）。
+  - **LH-FKL 非目标翻转归因（2026-11-29）**：`outputs/bal_quad_20261128/analysis_lh_fkl/REPORT_zh.md`。teacher 只有 21.1% 位置双改善；RKL 翻转来自改善位置的幅度（top1 mismatch）而非比例；按 base RKL/FKL/gap 重加权只解释约 20%，层内翻转仍在，下一步需同题生成师生轨迹。
+  - **高 KL × top-1 交叉表（2026-11-29）**：`outputs/bal_quad_20261128/analysis_lh_fkl/CROSS_top1_kl_zh.md`。teacher−heldout gap +0.1152 中，within-cell +0.1248、composition −0.0096；最大格为 1.40–4 mismatch（+0.0285）、0.54–1.40 match（+0.0215）、>4 mismatch（+0.0207）。概率分解需 GPU 重打分，脚本 `scripts/analysis/score_lh_fkl_top1_decomp.py`。
+  - **FKL 四臂固定前缀对比（2026-11-29）**：`outputs/bal_quad_20261128/analysis_lh_fkl/FKL_fixed_prefix_zh.md`。所有 FKL 臂在同一 base-defined 前缀集上评分；**1.40–4 × top-1 match 只有 LH-FKL 出现 teacher +0.202 / heldout −0.512 的符号翻转**，HH/HL/LL-FKL 都是 teacher 负、heldout 负。0.54–1.40 match 是 HH/HL/LL 翻转、LH 不翻（teacher +0.363 / heldout +0.012）。
+
+---
+
 ## 2026-10-31 · 用 step40/step45 在 base 轨迹上的 KL 延续性，反推“真正对能力起作用”的蒸馏 token
 
 ### 背景
