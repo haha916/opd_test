@@ -83,3 +83,15 @@ To https://github.com/haha916/opd_test.git
 [push] OK -> colab_results/fixedtraj_curve260_fkl_20261208
 [eval] fkl step_180: /content/outputs/fixedtraj_curve260_fkl_20261208/fklarm/train/step_0180
 [curve] fkl  step_180  macro=0.5333  aime24=0.4500 aime25=0.3500 amc23=0.8000  len24/25/23=17536/17843/8641
+[main f0f4f81] Results: fixedtraj_curve260_fkl_20261208 2026-12-10 04:29:07 -- base: step_000..step_000 (1 pts); fkl: step_000..step_180 (6 pts)
+ 6 files changed, 686 insertions(+)
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/fkl/step_180/aime24_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/fkl/step_180/aime25_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/fkl/step_180/all_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/eval/fkl/step_180/amc23_summary.json
+ create mode 100644 colab_results/fixedtraj_curve260_fkl_20261208/logs/fkl_step_180_eval.log
+To https://github.com/haha916/opd_test.git
+   0212da0..f0f4f81  HEAD -> main
+[push] OK -> colab_results/fixedtraj_curve260_fkl_20261208
+[eval] fkl step_200: /content/outputs/fixedtraj_curve260_fkl_20261208/fklarm/train/step_0200
+[curve] fkl  step_200  macro=0.4931  aime24=0.3667 aime25=0.3000 amc23=0.8125  len24/25/23=18919/17585/8636
