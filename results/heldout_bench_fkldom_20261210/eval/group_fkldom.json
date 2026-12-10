@@ -1,0 +1,61 @@
+{
+  "heldout": {
+    "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/heldout_bench_fkldom_20261210/heldout_selected_64.json",
+    "n_traj": 64,
+    "n_positions": 69595,
+    "overlap_with_training_selected_64": 0
+  },
+  "models": {
+    "base": {
+      "rkl": 0.39569363263497637,
+      "fkl": 0.4427758848846178,
+      "jsd": 0.05510645051610498,
+      "n_positions": 69595,
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0,
+      "jsd_reduction": 0.0
+    },
+    "fkldom_rkl": {
+      "rkl": 0.33533443182870376,
+      "fkl": 0.28093113350749094,
+      "jsd": 0.04541189556236977,
+      "n_positions": 69595,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/fkl_rkl_dom_20261201/fkldom_rkl/train/step_0200",
+      "rkl_reduction": 0.15254023777014727,
+      "fkl_reduction": 0.3655229584585477,
+      "jsd_reduction": 0.17592414069387313
+    },
+    "fkldom_fkl": {
+      "rkl": 0.4168073054513301,
+      "fkl": 0.240288886085168,
+      "jsd": 0.04788717778246893,
+      "n_positions": 69595,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/fkl_rkl_dom_20261201/fkldom_fkl/train/step_0200",
+      "rkl_reduction": -0.05335863677096593,
+      "fkl_reduction": 0.4573126173125159,
+      "jsd_reduction": 0.13100594696307283
+    },
+    "rkldom_rkl": {
+      "rkl": 0.35970925823644573,
+      "fkl": 0.8225299404892576,
+      "jsd": 0.060443091968243295,
+      "n_positions": 69595,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/fkl_rkl_dom_20261201/rkldom_rkl/train/step_0200",
+      "rkl_reduction": 0.09093998849288,
+      "fkl_reduction": -0.8576665273981652,
+      "jsd_reduction": -0.0968424095937493
+    },
+    "rkldom_fkl": {
+      "rkl": 0.3240302097255085,
+      "fkl": 0.47635194057566715,
+      "jsd": 0.05083145851435864,
+      "n_positions": 69595,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/fkl_rkl_dom_20261201/rkldom_fkl/train/step_0200",
+      "rkl_reduction": 0.18110835504794867,
+      "fkl_reduction": -0.0758308138208541,
+      "jsd_reduction": 0.07757697985822842
+    }
+  },
+  "elapsed_s": 24.4819917678833
+}
