@@ -1,0 +1,142 @@
+{
+  "data": {
+    "glob": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/holdout_zeroconf_20261211/data/bench_student/*.jsonl",
+    "n_rows": 400,
+    "n_positions": 779290,
+    "benches": [
+      "aime24",
+      "aime25",
+      "amc23"
+    ],
+    "max_response": 7168,
+    "note": "teacher-generated benchmark trajectories; fixed, not in training"
+  },
+  "heldout": "teacher_eval",
+  "models": {
+    "base": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.4057869824026724,
+          "fkl": 0.4884212450470834,
+          "n_positions": 285737,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        },
+        "aime25": {
+          "rkl": 0.4399024077040794,
+          "fkl": 0.5015756546361014,
+          "n_positions": 278851,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        },
+        "amc23": {
+          "rkl": 0.4097289545404915,
+          "fkl": 0.48317101752544866,
+          "n_positions": 214702,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        }
+      },
+      "rkl": 0.4190804543613228,
+      "fkl": 0.49168175900075567,
+      "n_positions": 779290,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0,
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B"
+    },
+    "zc_rkl_s600": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.3095626921721668,
+          "fkl": 0.3578916523581541,
+          "n_positions": 285737,
+          "rkl_reduction": 0.237130056910056,
+          "fkl_reduction": 0.26724798319603466
+        },
+        "aime25": {
+          "rkl": 0.34009608035812305,
+          "fkl": 0.379322711291317,
+          "n_positions": 278851,
+          "rkl_reduction": 0.22688288492636682,
+          "fkl_reduction": 0.2437377935208603
+        },
+        "amc23": {
+          "rkl": 0.322025147993237,
+          "fkl": 0.37168987115671065,
+          "n_positions": 214702,
+          "rkl_reduction": 0.21405323098440476,
+          "fkl_reduction": 0.23072813212118273
+        }
+      },
+      "rkl": 0.3239218909540548,
+      "fkl": 0.3693618077394103,
+      "n_positions": 779290,
+      "rkl_reduction": 0.22706514326059254,
+      "fkl_reduction": 0.24877870496952353,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/zeroconf_20261206/zeroconf_rkl/train_ext/run1/step_0600"
+    },
+    "zc_fkl_s600": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.31409696936812836,
+          "fkl": 0.3000470219053897,
+          "n_positions": 285737,
+          "rkl_reduction": 0.22595602375326518,
+          "fkl_reduction": 0.38567983078527757
+        },
+        "aime25": {
+          "rkl": 0.34592904942081126,
+          "fkl": 0.3199069001578849,
+          "n_positions": 278851,
+          "rkl_reduction": 0.21362319604871005,
+          "fkl_reduction": 0.3621961169746549
+        },
+        "amc23": {
+          "rkl": 0.3266586885168151,
+          "fkl": 0.3061064748051572,
+          "n_positions": 214702,
+          "rkl_reduction": 0.20274443654302926,
+          "fkl_reduction": 0.3664635011162802
+        }
+      },
+      "rkl": 0.3289482231753529,
+      "fkl": 0.3088228608961023,
+      "n_positions": 779290,
+      "rkl_reduction": 0.21507142661504253,
+      "fkl_reduction": 0.3719049868278159,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/zeroconf_20261206/zeroconf_fkl/train_ext/run1/step_0600"
+    },
+    "sumrf": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.30869696714015493,
+          "fkl": 0.3286504637760307,
+          "n_positions": 285737,
+          "rkl_reduction": 0.23926350393905113,
+          "fkl_reduction": 0.3271167724402548
+        },
+        "aime25": {
+          "rkl": 0.3376204235030648,
+          "fkl": 0.34841104034782727,
+          "n_positions": 278851,
+          "rkl_reduction": 0.2325106260155304,
+          "fkl_reduction": 0.30536692296079787
+        },
+        "amc23": {
+          "rkl": 0.3236207674708401,
+          "fkl": 0.3349327445416325,
+          "n_positions": 214702,
+          "rkl_reduction": 0.21015890167250004,
+          "fkl_reduction": 0.3068029074736636
+        }
+      },
+      "rkl": 0.32315821328581645,
+      "fkl": 0.33745216119619303,
+      "n_positions": 779290,
+      "rkl_reduction": 0.22888741309038504,
+      "fkl_reduction": 0.3136776888327183,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/traj_run_sumrf_20261204/train/step_0200"
+    }
+  },
+  "elapsed_s": 227.68897366523743
+}
