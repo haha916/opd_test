@@ -1,0 +1,41 @@
+{
+  "heldout": {
+    "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/heldout_bench_20261211/heldout_selected_64.json",
+    "n_traj": 64,
+    "n_positions": 70382,
+    "overlap_with_training_selected_64": 0
+  },
+  "models": {
+    "base": {
+      "rkl": 0.3932032859136874,
+      "fkl": 0.43788865062540855,
+      "jsd": 0.053101701262620024,
+      "n_positions": 70382,
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0,
+      "jsd_reduction": 0.0
+    },
+    "dynmixed": {
+      "rkl": 0.2973815154036568,
+      "fkl": 0.3412098260504844,
+      "jsd": 0.04376920599949307,
+      "n_positions": 70382,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/dynmixed_20261208/dynmixed/train/step_0200",
+      "rkl_reduction": 0.24369524351092164,
+      "fkl_reduction": 0.2207840382180354,
+      "jsd_reduction": 0.17574757571272756
+    },
+    "dynmixed_rev": {
+      "rkl": 0.3197546536416786,
+      "fkl": 0.2434630095802779,
+      "jsd": 0.041701193675436454,
+      "n_positions": 70382,
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/dynmixed_20261208/dynmixed_rev/train/step_0200",
+      "rkl_reduction": 0.18679557090001436,
+      "fkl_reduction": 0.44400703413400844,
+      "jsd_reduction": 0.21469194613560807
+    }
+  },
+  "elapsed_s": 22.449958562850952
+}

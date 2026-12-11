@@ -1,0 +1,111 @@
+{
+  "data": {
+    "glob": "outputs/holdout_bench_student_20261211/*.jsonl",
+    "n_rows": 400,
+    "n_positions": 769027,
+    "benches": [
+      "aime24",
+      "aime25",
+      "amc23"
+    ],
+    "max_response": 7168,
+    "note": "teacher-generated benchmark trajectories; fixed, not in training"
+  },
+  "heldout": "teacher_eval",
+  "models": {
+    "base": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.41699125994482483,
+          "fkl": 0.5042485712228386,
+          "n_positions": 282297,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        },
+        "aime25": {
+          "rkl": 0.4281450121021482,
+          "fkl": 0.49507150596518534,
+          "n_positions": 263074,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        },
+        "amc23": {
+          "rkl": 0.397701287610995,
+          "fkl": 0.4659525148784943,
+          "n_positions": 223656,
+          "rkl_reduction": 0.0,
+          "fkl_reduction": 0.0
+        }
+      },
+      "rkl": 0.41519671195462504,
+      "fkl": 0.489971582192099,
+      "n_positions": 769027,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0,
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B"
+    },
+    "dynmixed": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.29041054189552307,
+          "fkl": 0.35130886788051036,
+          "n_positions": 282297,
+          "rkl_reduction": 0.30355724497930864,
+          "fkl_reduction": 0.30330220464767726
+        },
+        "aime25": {
+          "rkl": 0.301646954325622,
+          "fkl": 0.35126388512056506,
+          "n_positions": 263074,
+          "rkl_reduction": 0.29545610529346983,
+          "fkl_reduction": 0.29047848464688897
+        },
+        "amc23": {
+          "rkl": 0.2845241699276025,
+          "fkl": 0.3390389316039411,
+          "n_positions": 223656,
+          "rkl_reduction": 0.2845782028095792,
+          "fkl_reduction": 0.272374500023137
+        }
+      },
+      "rkl": 0.29254243785597517,
+      "fkl": 0.34772501625701435,
+      "n_positions": 769027,
+      "rkl_reduction": 0.2954124408192669,
+      "fkl_reduction": 0.2903159511796242,
+      "path": "outputs/dynmixed_20261208/dynmixed/train/step_0200"
+    },
+    "dynmixed_rev": {
+      "by_bench": {
+        "aime24": {
+          "rkl": 0.31181795982389215,
+          "fkl": 0.25837358285890416,
+          "n_positions": 282297,
+          "rkl_reduction": 0.2522194353302487,
+          "fkl_reduction": 0.48760671302978636
+        },
+        "aime25": {
+          "rkl": 0.32668288887220864,
+          "fkl": 0.2657838200316286,
+          "n_positions": 263074,
+          "rkl_reduction": 0.2369807433508823,
+          "fkl_reduction": 0.46314054267078103
+        },
+        "amc23": {
+          "rkl": 0.3054638977043369,
+          "fkl": 0.24110426259010556,
+          "n_positions": 223656,
+          "rkl_reduction": 0.2319263044400263,
+          "fkl_reduction": 0.4825561513430657
+        }
+      },
+      "rkl": 0.3150551052388718,
+      "fkl": 0.2558860936549346,
+      "n_positions": 769027,
+      "rkl_reduction": 0.2411907508715947,
+      "fkl_reduction": 0.4777531943585016,
+      "path": "outputs/dynmixed_20261208/dynmixed_rev/train/step_0200"
+    }
+  },
+  "elapsed_s": 242.44990849494934
+}
