@@ -1,0 +1,72 @@
+{
+  "data": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/holdout_restdisjoint_20261209/rollouts.jsonl",
+  "selected": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/holdout_restdisjoint_20261209/selected_64.json",
+  "n_traj": 64,
+  "n_positions": 121394,
+  "models": {
+    "base": {
+      "path": "/root/autodl-tmp/models/models/Qwen3-1.7B",
+      "rkl": 0.38149744272232056,
+      "fkl": 0.4407409131526947,
+      "rkl_reduction": 0.0,
+      "fkl_reduction": 0.0
+    },
+    "hh_rkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hh_rkl/train/step_0200",
+      "rkl": 0.2834739685058594,
+      "fkl": 0.3405214846134186,
+      "rkl_reduction": 0.2569439876633963,
+      "fkl_reduction": 0.22738853042343973
+    },
+    "hh_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hh_fkl/train/step_0200",
+      "rkl": 0.29545360803604126,
+      "fkl": 0.2806761860847473,
+      "rkl_reduction": 0.2255423629376928,
+      "fkl_reduction": 0.3631719277499726
+    },
+    "hl_rkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hl_rkl/train/step_0200",
+      "rkl": 0.29743218421936035,
+      "fkl": 0.45342010259628296,
+      "rkl_reduction": 0.22035602100784865,
+      "fkl_reduction": -0.028767897567965404
+    },
+    "hl_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/hl_fkl/train/step_0200",
+      "rkl": 0.2920900881290436,
+      "fkl": 0.32619133591651917,
+      "rkl_reduction": 0.23435898797977958,
+      "fkl_reduction": 0.25990230046215346
+    },
+    "lh_rkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/lh_rkl/train/step_0200",
+      "rkl": 0.2913203239440918,
+      "fkl": 0.297603577375412,
+      "rkl_reduction": 0.23637673200306542,
+      "fkl_reduction": 0.3247652566524787
+    },
+    "lh_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/lh_fkl/train/step_0200",
+      "rkl": 0.30809977650642395,
+      "fkl": 0.2607298195362091,
+      "rkl_reduction": 0.19239359952753432,
+      "fkl_reduction": 0.408428371963101
+    },
+    "ll_rkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/ll_rkl/train/step_0200",
+      "rkl": 0.29302236437797546,
+      "fkl": 0.364859938621521,
+      "rkl_reduction": 0.2319152592819428,
+      "fkl_reduction": 0.17216684965410675
+    },
+    "ll_fkl": {
+      "path": "/root/autodl-tmp/OPSD_OnPolicyDistillation/outputs/bal_joint4_20261129/ll_fkl/train/step_0200",
+      "rkl": 0.2983483374118805,
+      "fkl": 0.28327083587646484,
+      "rkl_reduction": 0.21795455486437312,
+      "fkl_reduction": 0.35728490951706665
+    }
+  },
+  "elapsed_s": 107.02029013633728
+}
