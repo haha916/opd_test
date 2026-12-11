@@ -95,6 +95,19 @@ RKL 0.4123 / FKL 0.4863 / JSD 0.0618；repl64（旧）0.3560 / 0.4359 / 0.0524�
 - eval 脚本输出的 `overlap_with_training_selected_64: 0` 是脚本遗留字段，真实
   干净性以上述自检为准。
 
+## 与 mixed3arm 干净重评互证（跨镜像复现）
+
+opd_test `results/heldout_bench_mixed3arm_20261210/`（另一镜像，原件权重）给出
+`sum_rkl_fkl` 原件的干净口径：restdisjoint16 **+21.5 / +33.0**、bench-student
+**+22.7 / +31.6**、bench-pool +14.4 / +25.2（RKL / FKL）。与本镜像 sumrf 复训
+（+20.8 / +32.3 与 +22.6 / +31.4）互差 **≤0.7pp**（restdisjoint）/ ≤0.2pp
+（bench-student）：
+
+- 复训忠实于原件（同配置同种子复现出同水平的泛化）。
+- 两个镜像独立建 heldout、独立评测，结果一致 → 干净口径协议可复现。
+- bench-pool（评测集 16 题 × 64 rollout 口径）量级低于学生轨迹两套，与「量级
+  差异含分布效应」的提醒一致。
+
 ## 复现
 
 ```bash
