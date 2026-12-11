@@ -60,8 +60,8 @@ def main():
     ap.add_argument("--flag", default=None)
     ap.add_argument("--all-positions", action="store_true",
                     help="train on every response position (no mask file)")
-    ap.add_argument("--loss", choices=["rkl", "fkl", "dynamic_fkl", "eopd",
-                                       "teacher_topk_ce"],
+    ap.add_argument("--loss", choices=["rkl", "fkl", "rkl_fkl", "dynamic_fkl",
+                                       "eopd", "teacher_topk_ce"],
                     default="rkl", help="loss at masked/all positions")
     ap.add_argument("--ce-topk", type=int, default=16,
                     help="teacher top-K for teacher_topk_ce (soft labels)")
@@ -74,6 +74,8 @@ def main():
                     help="teacher-entropy threshold for the extra FKL term")
     ap.add_argument("--eopd-alpha", type=float, default=1.0,
                     help="weight of the extra FKL term")
+    ap.add_argument("--fkl-alpha", type=float, default=1.0,
+                    help="rkl_fkl: weight of the FKL term")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--model-path", default=BASE)
     ap.add_argument("--teacher-path", default=TEACHER)
@@ -142,6 +144,7 @@ def main():
         "segment": args.segment, "loss": args.loss,
         "eopd_tau": args.eopd_tau if args.loss == "eopd" else None,
         "eopd_alpha": args.eopd_alpha if args.loss == "eopd" else None,
+        "fkl_alpha": args.fkl_alpha if args.loss == "rkl_fkl" else None,
         "ce_topk": args.ce_topk if args.loss == "teacher_topk_ce" else None,
         "dynamic_fkl_teacher_threshold": (args.dynamic_fkl_teacher_threshold
                                           if args.loss == "dynamic_fkl" else None),
@@ -210,12 +213,12 @@ def main():
                         lps = torch.log_softmax(ls[c0:c1].float(), dim=-1)
                         ps = lps.exp()
                         pt = lpt.exp()
-                        if args.loss in ("rkl", "dynamic_fkl", "eopd"):
+                        if args.loss in ("rkl", "rkl_fkl", "dynamic_fkl", "eopd"):
                             rkl_pos = (ps * (lps - lpt)).sum(-1)
                         else:
                             with torch.no_grad():
                                 rkl_pos = (ps * (lps - lpt)).sum(-1)
-                        if args.loss in ("fkl", "dynamic_fkl", "eopd"):
+                        if args.loss in ("fkl", "rkl_fkl", "dynamic_fkl", "eopd"):
                             fkl_pos = (pt * (lpt - lps)).sum(-1)
                         else:
                             with torch.no_grad():
@@ -224,6 +227,8 @@ def main():
                             loss_pos = rkl_pos
                         elif args.loss == "fkl":
                             loss_pos = fkl_pos
+                        elif args.loss == "rkl_fkl":
+                            loss_pos = rkl_pos + args.fkl_alpha * fkl_pos
                         elif args.loss == "teacher_topk_ce":
                             topv, topi = lpt.topk(args.ce_topk, dim=-1)
                             pt_top = topv.exp()

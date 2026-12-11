@@ -29,6 +29,7 @@ import argparse
 import gc
 import json
 import random
+import shutil
 import time
 from pathlib import Path
 
@@ -90,6 +91,13 @@ def main():
                          "gt: select H_S > H_T + margin")
     ap.add_argument("--save-final", action="store_true", default=True)
     ap.add_argument("--no-save-final", dest="save_final", action="store_false")
+    ap.add_argument("--save-every", type=int, default=0,
+                    help="save a checkpoint every N steps (0 = only final)")
+    ap.add_argument("--keep-last-only", action="store_true", default=False,
+                    help="delete the previous checkpoint after saving a new one")
+    ap.add_argument("--stop-selected-frac", type=float, default=0.0,
+                    help="stop once selected positions / all positions < this "
+                         "fraction (0 = never stop early)")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -113,7 +121,10 @@ def main():
         "loss": ("RKL at positions with H_S < H_T - margin" if args.direction == "lt"
                  else "RKL at positions with H_S > H_T + margin")
                 + " (recomputed each step)",
-        "weights_saved": bool(args.save_final),
+        "weights_saved": bool(args.save_final) or args.save_every > 0,
+        "save_every": args.save_every,
+        "keep_last_only": args.keep_last_only,
+        "stop_selected_frac": args.stop_selected_frac,
     }
     with open(out_dir / "config.json", "w") as f:
         json.dump(config, f, indent=2)
@@ -130,6 +141,20 @@ def main():
     ptr = 0
     t0 = time.time()
     metrics_path = out_dir / "metrics.jsonl"
+    last_ckpt = None
+
+    def save_checkpoint(student, step):
+        ckpt = out_dir / f"step_{step:04d}"
+        log(f"saving checkpoint to {ckpt}")
+        student.save_pretrained(ckpt, safe_serialization=True)
+        from transformers import AutoTokenizer
+        AutoTokenizer.from_pretrained(args.model_path).save_pretrained(ckpt)
+        (out_dir / "latest_checkpoint.txt").write_text(str(ckpt) + "\n")
+        if (args.keep_last_only and last_ckpt is not None
+                and Path(last_ckpt) != ckpt):
+            log(f"removing previous checkpoint {last_ckpt}")
+            shutil.rmtree(last_ckpt, ignore_errors=True)
+        return ckpt
 
     with open(metrics_path, "w") as fm:
         for step in range(1, args.steps + 1):
@@ -239,21 +264,50 @@ def main():
                 "mean_fkl_all": fkl_all_sum / max(total_all, 1),
                 "elapsed_s": float(time.time() - t0),
             }
+            stop_now = (
+                args.stop_selected_frac > 0
+                and rec["selected_frac"] < args.stop_selected_frac
+            )
+            save_now = (
+                (args.save_every > 0 and step % args.save_every == 0)
+                or stop_now
+                or (step == args.steps and args.save_final)
+            )
+            ckpt = None
+            if save_now:
+                ckpt = save_checkpoint(student, step)
+                last_ckpt = ckpt
+            rec["checkpoint"] = str(ckpt) if ckpt else None
+            rec["stop_now"] = bool(stop_now)
             fm.write(json.dumps(rec) + "\n"); fm.flush()
-            if step % 5 == 0 or step == 1:
+            if step % 5 == 0 or step == 1 or stop_now or save_now:
                 log(f"step {step}/{args.steps} sel={total_sel}/{total_all} "
                     f"({100*total_sel/total_all:.1f}%) "
                     f"rkl_sel={rec['mean_rkl_selected']:.5f} "
                     f"rkl_all={rec['mean_rkl_all']:.5f} "
                     f"elapsed={rec['elapsed_s']:.0f}s")
+            if stop_now:
+                log(f"stop: selected_frac {rec['selected_frac']:.4f} < "
+                    f"{args.stop_selected_frac}")
+                break
             del masks
 
-    if args.save_final:
-        ckpt = out_dir / f"step_{args.steps:04d}"
-        log(f"saving checkpoint to {ckpt}")
-        student.save_pretrained(ckpt, safe_serialization=True)
-        from transformers import AutoTokenizer
-        AutoTokenizer.from_pretrained(args.model_path).save_pretrained(ckpt)
+    if last_ckpt is None and args.save_final:
+        last_ckpt = save_checkpoint(student, step)
+    final = {
+        "final_step": int(step),
+        "final_checkpoint": str(last_ckpt) if last_ckpt else None,
+        "stop_selected_frac": args.stop_selected_frac,
+        "last_selected_count": int(rec["n_positions_selected"]),
+        "last_selected_frac": float(rec["selected_frac"]),
+        "stopped_early": bool(rec.get("stop_now", False)),
+        "lr": args.lr,
+        "save_every": args.save_every,
+        "keep_last_only": args.keep_last_only,
+    }
+    with open(out_dir / "final.json", "w") as f:
+        json.dump(final, f, indent=2)
+    log(f"final: {json.dumps(final)}")
     del student, teacher
     gc.collect(); torch.cuda.empty_cache()
     log(f"done; out={out_dir}")

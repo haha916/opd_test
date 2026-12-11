@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
 import pickle
 import time
 from pathlib import Path
@@ -46,6 +47,9 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--queries", default=str(QUERIES))
     p.add_argument("--prompts", default=str(PROMPTS))
+    p.add_argument("--parquet", default=str(PARQUET),
+                   help="training parquet with ground_truth; on Colab pass "
+                        "/content/data/grpo_processed/train_opd_5120.parquet")
     p.add_argument("--n-queries", type=int, default=16)
     p.add_argument("--n-samples", type=int, default=64)
     p.add_argument("--max-tokens", type=int, default=7168)
@@ -69,7 +73,17 @@ def main():
         qinfo = json.load(f)
     selected = qinfo["selected"][: args.n_queries]
     queries = [prompts[s["prompt_index"]] for s in selected]
-    df = pd.read_parquet(PARQUET)
+    parquet = Path(args.parquet)
+    if not parquet.exists():
+        alt = Path(os.environ.get("DATA_PROCESSED",
+                                  "/content/data/grpo_processed")) / \
+            "train_opd_5120.parquet"
+        if alt.exists():
+            parquet = alt
+        else:
+            raise SystemExit(f"training parquet not found: {args.parquet} "
+                             f"(also tried {alt})")
+    df = pd.read_parquet(parquet)
     log(f"model={args.model_path}")
     log(f"queries={len(queries)} n_samples={args.n_samples} "
         f"total={len(queries)*args.n_samples}")
