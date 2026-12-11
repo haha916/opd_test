@@ -1,0 +1,17 @@
+{
+  "mode": "entry",
+  "tag": "fixedrkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+  "model_role": "fkl",
+  "states": "/content/drive/MyDrive/outputs/exploration_20261122/panel_fixed/states.jsonl",
+  "entries": [
+    "natural",
+    "r",
+    "p",
+    "control",
+    "rkl"
+  ],
+  "samples": 8,
+  "max_new_tokens": 16384,
+  "created": "2026-11-22 21:03:00"
+}

@@ -1,0 +1,44 @@
+{
+  "tag": "fixedfkl",
+  "config": {
+    "model_path": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+    "tokenizer_path": "/content/models/Qwen3-1.7B",
+    "n": 4,
+    "max_tokens": 6144,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": -1,
+    "seed": 1,
+    "enable_thinking": false,
+    "benchmarks": [
+      "aime24",
+      "aime25",
+      "amc23"
+    ]
+  },
+  "rows": 400,
+  "by_bench": {
+    "aime24": {
+      "rows": 120,
+      "questions": 30,
+      "acc": 0.15833333333333333,
+      "trunc_rate": 0.8333333333333334,
+      "mean_tokens": 5703.975
+    },
+    "aime25": {
+      "rows": 120,
+      "questions": 30,
+      "acc": 0.15833333333333333,
+      "trunc_rate": 0.8333333333333334,
+      "mean_tokens": 5732.6
+    },
+    "amc23": {
+      "rows": 160,
+      "questions": 40,
+      "acc": 0.4875,
+      "trunc_rate": 0.49375,
+      "mean_tokens": 4051.10625
+    }
+  },
+  "created": "2026-11-22 10:15:57"
+}

@@ -1,0 +1,73 @@
+{
+  "settings": {
+    "annotations": "scripts/colab/exploration_20261122_v2/branch_review_fkl/blind_annotations.jsonl",
+    "key": "scripts/colab/exploration_20261122_v2/branch_review_fkl/blind_key.json",
+    "out_dir": "scripts/colab/exploration_20261122_v2/branch_review_fkl",
+    "positive_group": "gain",
+    "negative_group": "lose",
+    "bootstrap": 2000,
+    "seed": 0
+  },
+  "labels": {
+    "first_step_valid": {
+      "groups": {
+        "gain": {
+          "n": 32,
+          "rate": 0.9375
+        },
+        "lose": {
+          "n": 32,
+          "rate": 0.84375
+        }
+      },
+      "paired_diff": {
+        "n_q": 8,
+        "mean": 0.09375,
+        "ci": [
+          0.03125,
+          0.1875
+        ]
+      }
+    },
+    "new_subgoal_or_fix": {
+      "groups": {
+        "gain": {
+          "n": 32,
+          "rate": 0.90625
+        },
+        "lose": {
+          "n": 32,
+          "rate": 0.9375
+        }
+      },
+      "paired_diff": {
+        "n_q": 8,
+        "mean": -0.03125,
+        "ci": [
+          -0.1875,
+          0.06328124999999574
+        ]
+      }
+    },
+    "step_used_later": {
+      "groups": {
+        "gain": {
+          "n": 32,
+          "rate": 0.84375
+        },
+        "lose": {
+          "n": 32,
+          "rate": 0.75
+        }
+      },
+      "paired_diff": {
+        "n_q": 8,
+        "mean": 0.09375,
+        "ci": [
+          -0.0625,
+          0.3125
+        ]
+      }
+    }
+  }
+}

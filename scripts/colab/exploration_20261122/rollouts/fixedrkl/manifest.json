@@ -1,0 +1,44 @@
+{
+  "tag": "fixedrkl",
+  "config": {
+    "model_path": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+    "tokenizer_path": "/content/models/Qwen3-1.7B",
+    "n": 4,
+    "max_tokens": 6144,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": -1,
+    "seed": 1,
+    "enable_thinking": false,
+    "benchmarks": [
+      "aime24",
+      "aime25",
+      "amc23"
+    ]
+  },
+  "rows": 400,
+  "by_bench": {
+    "aime24": {
+      "rows": 120,
+      "questions": 30,
+      "acc": 0.225,
+      "trunc_rate": 0.7,
+      "mean_tokens": 5208.166666666667
+    },
+    "aime25": {
+      "rows": 120,
+      "questions": 30,
+      "acc": 0.19166666666666668,
+      "trunc_rate": 0.6833333333333333,
+      "mean_tokens": 5194.883333333333
+    },
+    "amc23": {
+      "rows": 160,
+      "questions": 40,
+      "acc": 0.54375,
+      "trunc_rate": 0.30625,
+      "mean_tokens": 3279.90625
+    }
+  },
+  "created": "2026-11-22 10:31:05"
+}

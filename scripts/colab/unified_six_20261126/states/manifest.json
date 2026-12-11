@@ -1,0 +1,42 @@
+{
+  "n_states": 280,
+  "by_source": {
+    "teacher": 80,
+    "expanded": 200
+  },
+  "settings": {
+    "teacher_selection": "/content/drive/MyDrive/outputs/teacher_prefix_20261124/counterfactual/fixedfkl/selection.jsonl",
+    "teacher_reference": [
+      "/content/drive/MyDrive/outputs/teacher_prefix_20261124/rollouts/teacher"
+    ],
+    "expanded_rollouts": [
+      "fkl=/content/drive/MyDrive/outputs/exploration_20261122/rollouts/fixedfkl",
+      "rkl=/content/drive/MyDrive/outputs/exploration_20261122/rollouts/fixedrkl"
+    ],
+    "expanded_position_fracs": [
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "expanded_per_question": 1,
+    "max_states": 0,
+    "bench_name": "",
+    "question_key": "",
+    "teacher_path": "/content/models/Qwen3-4B-Instruct-2507",
+    "base_model": "/content/models/Qwen3-1.7B",
+    "fkl_model": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+    "rkl_model": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+    "tokenizer_path": "/content/models/Qwen3-1.7B",
+    "max_prompt_len": 16000,
+    "max_new_tokens": 16384,
+    "max_model_len": 34000,
+    "device": "cuda",
+    "seed": 20261126,
+    "out_dir": "/content/drive/MyDrive/outputs/unified_six_20261126/states",
+    "dry_run": false,
+    "force": false
+  },
+  "complete": true,
+  "created": "2026-11-26 15:27:04"
+}

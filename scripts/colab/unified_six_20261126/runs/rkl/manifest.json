@@ -1,0 +1,14 @@
+{
+  "tag": "fixedrkl",
+  "model_role": "rkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+  "states": "/content/drive/MyDrive/outputs/unified_six_20261126/states/states.jsonl",
+  "conditions": [
+    "natural",
+    "forced",
+    "swap"
+  ],
+  "samples": 16,
+  "max_new_tokens": 16384,
+  "created": "2026-11-28 06:50:39"
+}

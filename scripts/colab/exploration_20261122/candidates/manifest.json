@@ -1,0 +1,20 @@
+{
+  "reference": [
+    "/content/drive/MyDrive/outputs/exploration_20261122/rollouts/base_ref"
+  ],
+  "teacher_path": "/content/models/Qwen3-4B-Instruct-2507",
+  "base_model": "/content/models/Qwen3-1.7B",
+  "arms": {
+    "fixedfkl": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+    "fixedrkl": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060"
+  },
+  "n_trajectories": 400,
+  "n_candidate_rows": 21682,
+  "n_fullvocab_pairs": 436720,
+  "n_positions": 744969,
+  "n_positions_with_candidates": 179025,
+  "tau_teacher": 0.01,
+  "tau_student": 0.01,
+  "min_teacher_top1": 0.05,
+  "created": "2026-11-22 10:34:21"
+}

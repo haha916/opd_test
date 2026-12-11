@@ -1,0 +1,17 @@
+{
+  "tag": "fixedfkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+  "pair": "fixed",
+  "groups": [
+    "G1",
+    "G2",
+    "G3",
+    "G4"
+  ],
+  "per_group": 20,
+  "samples": 4,
+  "natural_oversample": 2,
+  "max_new_tokens": 16384,
+  "n_selected": 80,
+  "created": "2026-11-22 12:29:23"
+}

@@ -1,0 +1,17 @@
+{
+  "tag": "fkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+  "states": "/content/drive/MyDrive/outputs/exploration_20261122_v2/recovery_states/states.jsonl",
+  "branches": [
+    "gain",
+    "lose"
+  ],
+  "samples_per_branch": 8,
+  "max_new_tokens": 16384,
+  "max_model_len": 34000,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": -1,
+  "seed": 0,
+  "created": "2026-11-23 17:11:19"
+}

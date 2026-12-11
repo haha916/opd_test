@@ -1,0 +1,65 @@
+{
+  "fixedfkl": {
+    "n_candidate_pairs": 729318,
+    "n_positions_with_candidates": 360350,
+    "teacher_mass": 62288.96484375,
+    "criteria": {
+      "abs": {
+        "repaired": 256833,
+        "T": 0.35215502702524826,
+        "Q": 0.4245606939966597,
+        "W": 0.46250705899137556
+      },
+      "rel50": {
+        "repaired": 163280,
+        "T": 0.22388039236656712,
+        "Q": 0.26248392794495323,
+        "W": 0.07836861653175801
+      },
+      "rel90": {
+        "repaired": 87595,
+        "T": 0.12010535870498192,
+        "Q": 0.15540342597187287,
+        "W": 0.0354140151354809
+      }
+    }
+  },
+  "_meta": {
+    "reference": [
+      "/content/drive/MyDrive/outputs/teacher_prefix_20261124/rollouts/teacher"
+    ],
+    "teacher_path": "/content/models/Qwen3-4B-Instruct-2507",
+    "base_model": "/content/models/Qwen3-1.7B",
+    "tau_teacher": 0.01,
+    "tau_student": 0.01,
+    "min_teacher_top1": 0.01,
+    "n_trajectories": 400,
+    "n_positions": 2204546,
+    "n_positions_with_candidates": 360350
+  },
+  "fixedrkl": {
+    "n_candidate_pairs": 729318,
+    "n_positions_with_candidates": 360350,
+    "teacher_mass": 62288.96484375,
+    "criteria": {
+      "abs": {
+        "repaired": 83965,
+        "T": 0.11512810598394664,
+        "Q": 0.13007590599948188,
+        "W": 0.1819018278907373
+      },
+      "rel50": {
+        "repaired": 50195,
+        "T": 0.06882457309431551,
+        "Q": 0.07426847123023052,
+        "W": 0.027554786552719417
+      },
+      "rel90": {
+        "repaired": 22930,
+        "T": 0.03144033192653959,
+        "Q": 0.03864069018292355,
+        "W": 0.011968611005285033
+      }
+    }
+  }
+}

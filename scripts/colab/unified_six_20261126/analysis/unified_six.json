@@ -1,0 +1,432 @@
+{
+  "settings": {
+    "states": "/content/drive/MyDrive/outputs/unified_six_20261126/states/states.jsonl",
+    "runs": [
+      "fkl=/content/drive/MyDrive/outputs/unified_six_20261126/runs/fkl/unified_fixedfkl.jsonl",
+      "rkl=/content/drive/MyDrive/outputs/unified_six_20261126/runs/rkl/unified_fixedrkl.jsonl"
+    ],
+    "reuse": [
+      "fkl=/content/drive/MyDrive/outputs/unified_six_20261126/runs/reused/reused_fkl.jsonl",
+      "rkl=/content/drive/MyDrive/outputs/unified_six_20261126/runs/reused/reused_rkl.jsonl"
+    ],
+    "out_dir": "/content/drive/MyDrive/outputs/unified_six_20261126/analysis",
+    "bootstrap": 2000,
+    "seed": 0
+  },
+  "groups": {
+    "expanded": {
+      "name": "expanded",
+      "n_states": 200,
+      "n_clusters": 100,
+      "conditions": {
+        "natural_fkl": {
+          "n": 200,
+          "acc": 0.5146875,
+          "n_samples": 16
+        },
+        "forced_fkl": {
+          "n": 200,
+          "acc": 0.510625,
+          "n_samples": 16
+        },
+        "swap_rkl": {
+          "n": 200,
+          "acc": 0.51125,
+          "n_samples": 16
+        },
+        "natural_rkl": {
+          "n": 200,
+          "acc": 0.491875,
+          "n_samples": 16
+        },
+        "forced_rkl": {
+          "n": 200,
+          "acc": 0.496875,
+          "n_samples": 16
+        },
+        "swap_fkl": {
+          "n": 200,
+          "acc": 0.5090625,
+          "n_samples": 16
+        }
+      },
+      "contrasts": {
+        "forced_fkl_minus_natural_fkl": {
+          "n": 200,
+          "mean": -0.0040625,
+          "ci": [
+            -0.014695312499999998,
+            0.00625
+          ],
+          "pos_frac": 0.175,
+          "neg_frac": 0.18,
+          "n_clusters": 100
+        },
+        "forced_rkl_minus_natural_rkl": {
+          "n": 200,
+          "mean": 0.005,
+          "ci": [
+            -0.00625,
+            0.015945312499999958
+          ],
+          "pos_frac": 0.225,
+          "neg_frac": 0.215,
+          "n_clusters": 100
+        },
+        "swap_fkl_minus_natural_rkl": {
+          "n": 200,
+          "mean": 0.0171875,
+          "ci": [
+            -0.014375,
+            0.0503125
+          ],
+          "pos_frac": 0.24,
+          "neg_frac": 0.185,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_swap_rkl": {
+          "n": 200,
+          "mean": 0.0034375,
+          "ci": [
+            -0.0221875,
+            0.0284375
+          ],
+          "pos_frac": 0.185,
+          "neg_frac": 0.21,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_swap_fkl": {
+          "n": 200,
+          "mean": 0.005625,
+          "ci": [
+            -0.034375,
+            0.0425
+          ],
+          "pos_frac": 0.22,
+          "neg_frac": 0.195,
+          "n_clusters": 100
+        },
+        "swap_rkl_minus_natural_rkl": {
+          "n": 200,
+          "mean": 0.019375,
+          "ci": [
+            -0.008125,
+            0.0490625
+          ],
+          "pos_frac": 0.235,
+          "neg_frac": 0.19,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_natural_rkl": {
+          "n": 200,
+          "mean": 0.0228125,
+          "ci": [
+            0.003125,
+            0.045625
+          ],
+          "pos_frac": 0.225,
+          "neg_frac": 0.135,
+          "n_clusters": 100
+        },
+        "forced_fkl_minus_forced_rkl": {
+          "n": 200,
+          "mean": 0.01375,
+          "ci": [
+            -0.00625,
+            0.035625
+          ],
+          "pos_frac": 0.255,
+          "neg_frac": 0.19,
+          "n_clusters": 100
+        },
+        "interaction": {
+          "n": 200,
+          "mean": -0.01375,
+          "ci": [
+            -0.060328124999999996,
+            0.03
+          ],
+          "pos_frac": 0.225,
+          "neg_frac": 0.26,
+          "n_clusters": 100
+        }
+      }
+    },
+    "teacher": {
+      "name": "teacher",
+      "n_states": 80,
+      "n_clusters": 51,
+      "conditions": {
+        "natural_fkl": {
+          "n": 80,
+          "acc": 0.5046875,
+          "n_samples": 8
+        },
+        "forced_fkl": {
+          "n": 80,
+          "acc": 0.521875,
+          "n_samples": 8
+        },
+        "swap_rkl": {
+          "n": 80,
+          "acc": 0.515625,
+          "n_samples": 8
+        },
+        "natural_rkl": {
+          "n": 80,
+          "acc": 0.49375,
+          "n_samples": 8
+        },
+        "forced_rkl": {
+          "n": 80,
+          "acc": 0.4828125,
+          "n_samples": 8
+        },
+        "swap_fkl": {
+          "n": 80,
+          "acc": 0.4703125,
+          "n_samples": 8
+        }
+      },
+      "contrasts": {
+        "forced_fkl_minus_natural_fkl": {
+          "n": 80,
+          "mean": 0.0171875,
+          "ci": [
+            -0.004629629629629629,
+            0.04007352941176466
+          ],
+          "pos_frac": 0.2,
+          "neg_frac": 0.125,
+          "n_clusters": 51
+        },
+        "forced_rkl_minus_natural_rkl": {
+          "n": 80,
+          "mean": -0.0109375,
+          "ci": [
+            -0.042241059657218194,
+            0.019823189551339923
+          ],
+          "pos_frac": 0.175,
+          "neg_frac": 0.1875,
+          "n_clusters": 51
+        },
+        "swap_fkl_minus_natural_rkl": {
+          "n": 80,
+          "mean": -0.0234375,
+          "ci": [
+            -0.06483316395663956,
+            0.01736220991561181
+          ],
+          "pos_frac": 0.125,
+          "neg_frac": 0.1625,
+          "n_clusters": 51
+        },
+        "natural_fkl_minus_swap_rkl": {
+          "n": 80,
+          "mean": -0.0109375,
+          "ci": [
+            -0.0422303245146555,
+            0.0178630169172932
+          ],
+          "pos_frac": 0.0875,
+          "neg_frac": 0.1375,
+          "n_clusters": 51
+        },
+        "natural_fkl_minus_swap_fkl": {
+          "n": 80,
+          "mean": 0.034375,
+          "ci": [
+            -0.00974025974025974,
+            0.0783132530120482
+          ],
+          "pos_frac": 0.1625,
+          "neg_frac": 0.1125,
+          "n_clusters": 51
+        },
+        "swap_rkl_minus_natural_rkl": {
+          "n": 80,
+          "mean": 0.021875,
+          "ci": [
+            -0.025007911392405064,
+            0.06820002913752904
+          ],
+          "pos_frac": 0.2,
+          "neg_frac": 0.15,
+          "n_clusters": 51
+        },
+        "natural_fkl_minus_natural_rkl": {
+          "n": 80,
+          "mean": 0.0109375,
+          "ci": [
+            -0.02569215886852873,
+            0.04546147450110861
+          ],
+          "pos_frac": 0.2,
+          "neg_frac": 0.125,
+          "n_clusters": 51
+        },
+        "forced_fkl_minus_forced_rkl": {
+          "n": 80,
+          "mean": 0.0390625,
+          "ci": [
+            0.006493506493506494,
+            0.07500856164383557
+          ],
+          "pos_frac": 0.2125,
+          "neg_frac": 0.1,
+          "n_clusters": 51
+        },
+        "interaction": {
+          "n": 80,
+          "mean": 0.0125,
+          "ci": [
+            -0.045195571016460205,
+            0.07072517041851616
+          ],
+          "pos_frac": 0.175,
+          "neg_frac": 0.1375,
+          "n_clusters": 51
+        }
+      }
+    },
+    "ALL": {
+      "name": "ALL",
+      "n_states": 280,
+      "n_clusters": 100,
+      "conditions": {
+        "natural_fkl": {
+          "n": 280,
+          "acc": 0.5118303571428572,
+          "n_samples": 16
+        },
+        "forced_fkl": {
+          "n": 280,
+          "acc": 0.5138392857142857,
+          "n_samples": 16
+        },
+        "swap_rkl": {
+          "n": 280,
+          "acc": 0.5125,
+          "n_samples": 16
+        },
+        "natural_rkl": {
+          "n": 280,
+          "acc": 0.4924107142857143,
+          "n_samples": 16
+        },
+        "forced_rkl": {
+          "n": 280,
+          "acc": 0.4928571428571429,
+          "n_samples": 16
+        },
+        "swap_fkl": {
+          "n": 280,
+          "acc": 0.4979910714285714,
+          "n_samples": 16
+        }
+      },
+      "contrasts": {
+        "forced_fkl_minus_natural_fkl": {
+          "n": 280,
+          "mean": 0.0020089285714285712,
+          "ci": [
+            -0.008605072463768116,
+            0.013067262394132764
+          ],
+          "pos_frac": 0.18214285714285713,
+          "neg_frac": 0.16428571428571428,
+          "n_clusters": 100
+        },
+        "forced_rkl_minus_natural_rkl": {
+          "n": 280,
+          "mean": 0.0004464285714285714,
+          "ci": [
+            -0.010605417826163257,
+            0.011788567304581539
+          ],
+          "pos_frac": 0.21071428571428572,
+          "neg_frac": 0.20714285714285716,
+          "n_clusters": 100
+        },
+        "swap_fkl_minus_natural_rkl": {
+          "n": 280,
+          "mean": 0.005580357142857143,
+          "ci": [
+            -0.018202914905877835,
+            0.030500213231476662
+          ],
+          "pos_frac": 0.20714285714285716,
+          "neg_frac": 0.17857142857142858,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_swap_rkl": {
+          "n": 280,
+          "mean": -0.0006696428571428571,
+          "ci": [
+            -0.023298240383159172,
+            0.019476052989130428
+          ],
+          "pos_frac": 0.15714285714285714,
+          "neg_frac": 0.18928571428571428,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_swap_fkl": {
+          "n": 280,
+          "mean": 0.013839285714285714,
+          "ci": [
+            -0.01618170301828597,
+            0.04442521673303468
+          ],
+          "pos_frac": 0.20357142857142857,
+          "neg_frac": 0.17142857142857143,
+          "n_clusters": 100
+        },
+        "swap_rkl_minus_natural_rkl": {
+          "n": 280,
+          "mean": 0.020089285714285716,
+          "ci": [
+            -0.005135788690476191,
+            0.048508804896381395
+          ],
+          "pos_frac": 0.225,
+          "neg_frac": 0.17857142857142858,
+          "n_clusters": 100
+        },
+        "natural_fkl_minus_natural_rkl": {
+          "n": 280,
+          "mean": 0.019419642857142858,
+          "ci": [
+            0.0014966129222001464,
+            0.03965205397694188
+          ],
+          "pos_frac": 0.21785714285714286,
+          "neg_frac": 0.13214285714285715,
+          "n_clusters": 100
+        },
+        "forced_fkl_minus_forced_rkl": {
+          "n": 280,
+          "mean": 0.020982142857142855,
+          "ci": [
+            0.0027722273853779435,
+            0.04050582107478803
+          ],
+          "pos_frac": 0.24285714285714285,
+          "neg_frac": 0.16428571428571428,
+          "n_clusters": 100
+        },
+        "interaction": {
+          "n": 280,
+          "mean": -0.00625,
+          "ci": [
+            -0.04249329245394893,
+            0.028712751389126052
+          ],
+          "pos_frac": 0.21071428571428572,
+          "neg_frac": 0.225,
+          "n_clusters": 100
+        }
+      }
+    }
+  }
+}

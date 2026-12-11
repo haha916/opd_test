@@ -1,0 +1,26 @@
+{
+  "settings": {
+    "questions": "/content/drive/MyDrive/outputs/exploration_20261122_v2/stage0_fixed/hard_questions.json",
+    "samples": [
+      "fixedfkl=/content/drive/MyDrive/outputs/exploration_20261122_v2/hard_samples/fixedfkl_seed999.jsonl"
+    ],
+    "out_dir": "/content/drive/MyDrive/outputs/exploration_20261122_v2/hard_fixed",
+    "judge_max": 600
+  },
+  "n_hard_questions": 26,
+  "tags": {
+    "fixedfkl": {
+      "n_questions": 26,
+      "n_samples": 208,
+      "correct": 9,
+      "pass_any": 0.19230769230769232,
+      "pass": {
+        "pass@1": 0.0,
+        "pass@2": 0.07692307692307693,
+        "pass@4": 0.11538461538461539,
+        "pass@8": 0.19230769230769232,
+        "pass@16": 0.19230769230769232
+      }
+    }
+  }
+}

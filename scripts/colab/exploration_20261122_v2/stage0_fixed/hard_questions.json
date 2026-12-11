@@ -1,0 +1,113 @@
+{
+  "identified_from": [
+    "base",
+    "fixedrkl"
+  ],
+  "n": 26,
+  "questions": [
+    {
+      "bench": "aime24",
+      "index": 1
+    },
+    {
+      "bench": "aime24",
+      "index": 4
+    },
+    {
+      "bench": "aime24",
+      "index": 5
+    },
+    {
+      "bench": "aime24",
+      "index": 6
+    },
+    {
+      "bench": "aime24",
+      "index": 17
+    },
+    {
+      "bench": "aime24",
+      "index": 19
+    },
+    {
+      "bench": "aime24",
+      "index": 25
+    },
+    {
+      "bench": "aime24",
+      "index": 26
+    },
+    {
+      "bench": "aime24",
+      "index": 27
+    },
+    {
+      "bench": "aime25",
+      "index": 6
+    },
+    {
+      "bench": "aime25",
+      "index": 7
+    },
+    {
+      "bench": "aime25",
+      "index": 9
+    },
+    {
+      "bench": "aime25",
+      "index": 10
+    },
+    {
+      "bench": "aime25",
+      "index": 11
+    },
+    {
+      "bench": "aime25",
+      "index": 12
+    },
+    {
+      "bench": "aime25",
+      "index": 13
+    },
+    {
+      "bench": "aime25",
+      "index": 14
+    },
+    {
+      "bench": "aime25",
+      "index": 17
+    },
+    {
+      "bench": "aime25",
+      "index": 21
+    },
+    {
+      "bench": "aime25",
+      "index": 22
+    },
+    {
+      "bench": "aime25",
+      "index": 23
+    },
+    {
+      "bench": "aime25",
+      "index": 25
+    },
+    {
+      "bench": "aime25",
+      "index": 26
+    },
+    {
+      "bench": "aime25",
+      "index": 27
+    },
+    {
+      "bench": "aime25",
+      "index": 29
+    },
+    {
+      "bench": "amc23",
+      "index": 31
+    }
+  ]
+}

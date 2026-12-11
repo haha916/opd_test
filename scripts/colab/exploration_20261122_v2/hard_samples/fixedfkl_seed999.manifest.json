@@ -1,0 +1,9 @@
+{
+  "tag": "hard_fixedfkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+  "questions": "/content/drive/MyDrive/outputs/exploration_20261122_v2/stage0_fixed/hard_questions.json",
+  "n": 8,
+  "seed": 999,
+  "rows": 208,
+  "questions_done": 26
+}

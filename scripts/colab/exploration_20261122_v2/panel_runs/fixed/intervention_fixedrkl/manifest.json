@@ -1,0 +1,17 @@
+{
+  "mode": "intervention",
+  "tag": "fixedrkl",
+  "model_path": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+  "model_role": "rkl",
+  "states": "/content/drive/MyDrive/outputs/exploration_20261122_v2/panel_fixed/states.jsonl",
+  "entries": [
+    "natural",
+    "r",
+    "p",
+    "control",
+    "rkl"
+  ],
+  "samples": 8,
+  "max_new_tokens": 16384,
+  "created": "2026-11-23 12:05:39"
+}

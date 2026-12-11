@@ -1,0 +1,17 @@
+{
+  "mode": "entry",
+  "tag": "teacher",
+  "model_path": "/content/models/Qwen3-4B-Instruct-2507",
+  "model_role": "fkl",
+  "states": "/content/drive/MyDrive/outputs/exploration_20261122_v2/panel_fixed/states.jsonl",
+  "entries": [
+    "natural",
+    "r",
+    "p",
+    "control",
+    "rkl"
+  ],
+  "samples": 8,
+  "max_new_tokens": 16384,
+  "created": "2026-11-23 09:54:00"
+}

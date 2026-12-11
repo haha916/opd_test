@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "rollouts": [
+      "fkl=/content/drive/MyDrive/outputs/exploration_20261122/rollouts/fixedfkl",
+      "rkl=/content/drive/MyDrive/outputs/exploration_20261122/rollouts/fixedrkl"
+    ],
+    "teacher_path": "/content/models/Qwen3-4B-Instruct-2507",
+    "base_model": "/content/models/Qwen3-1.7B",
+    "fkl_model": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+    "rkl_model": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060",
+    "tokenizer_path": "/content/models/Qwen3-1.7B",
+    "benchmarks": [
+      "aime24",
+      "aime25",
+      "amc23"
+    ],
+    "questions_per_bench": [
+      12,
+      12,
+      8
+    ],
+    "position_fracs": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "gain_set": "R",
+    "pool_per_branch": 32,
+    "max_per_question": 2,
+    "max_states": 80,
+    "max_prompt_len": 8000,
+    "max_new_tokens": 16384,
+    "max_model_len": 34000,
+    "tau_teacher": 0.01,
+    "tau_student": 0.01,
+    "topk": 200,
+    "top_diagnostics": 5,
+    "device": "cuda",
+    "seed": 20261123,
+    "out_dir": "/content/drive/MyDrive/outputs/exploration_20261122_v2/recovery_states",
+    "force": false,
+    "dry_run": false
+  },
+  "n_examined": 768,
+  "n_eligible": 84,
+  "n_kept": 53,
+  "eligible_rate": 0.109375,
+  "created": "2026-11-23 15:02:12"
+}

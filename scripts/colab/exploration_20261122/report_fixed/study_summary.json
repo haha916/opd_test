@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "study_dir": "/content/drive/MyDrive/outputs/exploration_20261122",
+    "pair": "fixed",
+    "out_dir": "/content/drive/MyDrive/outputs/exploration_20261122/report_fixed"
+  },
+  "verdicts": {
+    "G1": "C 局部变化",
+    "G2": "C 局部变化",
+    "G3": "C 局部变化",
+    "G5": "—",
+    "G4": "C 局部变化"
+  },
+  "has_recovery": true,
+  "has_adoption": true,
+  "has_utility": true,
+  "has_budget": true,
+  "probes": {}
+}

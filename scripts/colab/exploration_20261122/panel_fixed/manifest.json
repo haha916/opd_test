@@ -1,0 +1,22 @@
+{
+  "candidates": "/content/drive/MyDrive/outputs/exploration_20261122/candidates/candidates_base.jsonl",
+  "arm_logp": {
+    "fkl": "/content/drive/MyDrive/outputs/exploration_20261122/candidates/arm_top1_fixedfkl.npz",
+    "rkl": "/content/drive/MyDrive/outputs/exploration_20261122/candidates/arm_top1_fixedrkl.npz"
+  },
+  "models": {
+    "fkl": "/content/drive/MyDrive/outputs/fixedfkl60/train/step_0060",
+    "rkl": "/content/drive/MyDrive/outputs/fixedrkl60/train/step_0060"
+  },
+  "teacher_path": "/content/models/Qwen3-4B-Instruct-2507",
+  "base_model": "/content/models/Qwen3-1.7B",
+  "n_states": 15,
+  "groups": {
+    "G1": 5,
+    "G2": 5,
+    "G3": 5
+  },
+  "tau_teacher": 0.01,
+  "tau_student": 0.01,
+  "topk": 200
+}

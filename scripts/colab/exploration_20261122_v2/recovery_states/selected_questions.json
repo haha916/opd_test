@@ -1,0 +1,157 @@
+{
+  "seed": 20261123,
+  "selection": "seeded random subset per bench from questions present in all arms; positions at fixed response fractions; no correctness used",
+  "benchmarks": [
+    "aime24",
+    "aime25",
+    "amc23"
+  ],
+  "questions_per_bench": [
+    12,
+    12,
+    8
+  ],
+  "questions": {
+    "aime24": [
+      {
+        "bench": "aime24",
+        "index": 1
+      },
+      {
+        "bench": "aime24",
+        "index": 3
+      },
+      {
+        "bench": "aime24",
+        "index": 6
+      },
+      {
+        "bench": "aime24",
+        "index": 8
+      },
+      {
+        "bench": "aime24",
+        "index": 12
+      },
+      {
+        "bench": "aime24",
+        "index": 17
+      },
+      {
+        "bench": "aime24",
+        "index": 20
+      },
+      {
+        "bench": "aime24",
+        "index": 22
+      },
+      {
+        "bench": "aime24",
+        "index": 23
+      },
+      {
+        "bench": "aime24",
+        "index": 25
+      },
+      {
+        "bench": "aime24",
+        "index": 27
+      },
+      {
+        "bench": "aime24",
+        "index": 29
+      }
+    ],
+    "aime25": [
+      {
+        "bench": "aime25",
+        "index": 0
+      },
+      {
+        "bench": "aime25",
+        "index": 4
+      },
+      {
+        "bench": "aime25",
+        "index": 7
+      },
+      {
+        "bench": "aime25",
+        "index": 8
+      },
+      {
+        "bench": "aime25",
+        "index": 9
+      },
+      {
+        "bench": "aime25",
+        "index": 10
+      },
+      {
+        "bench": "aime25",
+        "index": 11
+      },
+      {
+        "bench": "aime25",
+        "index": 12
+      },
+      {
+        "bench": "aime25",
+        "index": 14
+      },
+      {
+        "bench": "aime25",
+        "index": 16
+      },
+      {
+        "bench": "aime25",
+        "index": 19
+      },
+      {
+        "bench": "aime25",
+        "index": 28
+      }
+    ],
+    "amc23": [
+      {
+        "bench": "amc23",
+        "index": 8
+      },
+      {
+        "bench": "amc23",
+        "index": 12
+      },
+      {
+        "bench": "amc23",
+        "index": 15
+      },
+      {
+        "bench": "amc23",
+        "index": 16
+      },
+      {
+        "bench": "amc23",
+        "index": 18
+      },
+      {
+        "bench": "amc23",
+        "index": 33
+      },
+      {
+        "bench": "amc23",
+        "index": 35
+      },
+      {
+        "bench": "amc23",
+        "index": 39
+      }
+    ]
+  },
+  "position_fracs": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "max_per_question": 2,
+  "max_states": 80
+}

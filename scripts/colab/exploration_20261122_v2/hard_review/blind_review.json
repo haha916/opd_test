@@ -1,0 +1,73 @@
+{
+  "settings": {
+    "annotations": "scripts/colab/exploration_20261122_v2/hard_review/blind_annotations.jsonl",
+    "key": "scripts/colab/exploration_20261122_v2/hard_review/blind_key.json",
+    "out_dir": "scripts/colab/exploration_20261122_v2/hard_review",
+    "positive_group": "correct",
+    "negative_group": "wrong",
+    "bootstrap": 2000,
+    "seed": 0
+  },
+  "labels": {
+    "first_step_valid": {
+      "groups": {
+        "correct": {
+          "n": 9,
+          "rate": 1.0
+        },
+        "wrong": {
+          "n": 9,
+          "rate": 0.8888888888888888
+        }
+      },
+      "paired_diff": {
+        "n_q": 5,
+        "mean": 0.1,
+        "ci": [
+          0.0,
+          0.3
+        ]
+      }
+    },
+    "new_subgoal_or_fix": {
+      "groups": {
+        "correct": {
+          "n": 9,
+          "rate": 1.0
+        },
+        "wrong": {
+          "n": 9,
+          "rate": 1.0
+        }
+      },
+      "paired_diff": {
+        "n_q": 5,
+        "mean": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "step_used_later": {
+      "groups": {
+        "correct": {
+          "n": 9,
+          "rate": 1.0
+        },
+        "wrong": {
+          "n": 9,
+          "rate": 0.8888888888888888
+        }
+      },
+      "paired_diff": {
+        "n_q": 5,
+        "mean": 0.1,
+        "ci": [
+          0.0,
+          0.3
+        ]
+      }
+    }
+  }
+}
